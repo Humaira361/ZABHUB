@@ -71,6 +71,8 @@
 --      targets and weekly_logs (reviewed_by, verified_by, confirmed_by).
 --    - Projex tables point to users(id) and groups(id).
 --
+--  v4: supervisor sign-up follows the coordinator's list (see SIGN-UP RULE). Department is
+--      checked (BSCS or BSSE) and the name and department are copied from the list.
 --  v3: no refresh_tokens / audit_logs / user_activity tables (not needed).
 --      Notifications are created by the database itself (triggers in section 10c).
 --
@@ -98,9 +100,11 @@
 --    end with the ZAB ID typed by the student. ZAB ID, program, batch and
 --    campus are typed by the student.
 --    SUPERVISORS (panel members are supervisors) and the COORDINATOR are loaded by
---    the coordinator into valid_zab_ids (ZAB ID, name, role, campus, e-mail).
+--    the coordinator into valid_zab_ids: ZAB ID (staff ID), full name, e-mail, role,
+--    department (BSCS or BSSE, in the column program) and campus.
 --    Their sign-up works only if ZAB ID + campus + e-mail match an unregistered
---    row; the ROLE comes from that row. valid_zab_ids.is_registered becomes TRUE
+--    row; the ROLE comes from that row, and the FULL NAME and DEPARTMENT are copied
+--    from that row (what the person types for them is ignored). valid_zab_ids.is_registered becomes TRUE
 --    when the account is created (a trigger does this) and FALSE again if it is deleted.
 --    There is NO forgot-password / reset-password feature.
 --
@@ -146,11 +150,12 @@ CREATE TABLE valid_zab_ids (
     email         VARCHAR(255) NOT NULL,            -- official e-mail
     role          VARCHAR(20)  NOT NULL
                   CHECK (role IN ('supervisor','coordinator')),
-    program       VARCHAR(50),
+    program       VARCHAR(50),                      -- department of a supervisor: BSCS or BSSE
     batch         VARCHAR(20),
     campus        VARCHAR(50)  NOT NULL DEFAULT 'Karachi' REFERENCES campuses(name),
     is_registered BOOLEAN      NOT NULL DEFAULT FALSE,   -- TRUE once the account is created
-    created_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
+    created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    CONSTRAINT chk_supervisor_department CHECK (role <> 'supervisor' OR coalesce(program, '') IN ('BSCS','BSSE'))
 );
 CREATE UNIQUE INDEX uq_valid_zab_email ON valid_zab_ids (lower(email));
 
@@ -214,6 +219,11 @@ BEGIN
   IF v.role <> NEW.role OR v.campus <> NEW.campus OR lower(v.email) <> lower(NEW.email) THEN
     RAISE EXCEPTION 'Role, campus or e-mail does not match the official list';
   END IF;
+  -- the coordinator's list is the truth for name, department, batch and e-mail
+  NEW.full_name := v.full_name;
+  NEW.program   := v.program;
+  NEW.batch     := v.batch;
+  NEW.email     := v.email;       -- spelling / case exactly as in the list
   RETURN NEW;
 END $$ LANGUAGE plpgsql;
 CREATE TRIGGER trg_users_registry BEFORE INSERT ON users FOR EACH ROW EXECUTE FUNCTION check_user_matches_registry();
