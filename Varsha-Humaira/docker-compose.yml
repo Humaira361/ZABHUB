@@ -1,0 +1,16 @@
+# Database only. The first start creates all tables from db/zabhub_schema_final_clean.sql (it needs pgvector, which
+# this image already contains). Test data is optional and for a TEST database only.
+# To start again from zero:  docker compose down -v && docker compose up -d
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: zabhub
+      POSTGRES_PASSWORD: zabhub
+      POSTGRES_DB: zabhub
+    ports: ["127.0.0.1:5433:5432"]
+    volumes:
+      - ../database/zabhub_projex_schema_final_v5.sql:/docker-entrypoint-initdb.d/01_schema.sql
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:
