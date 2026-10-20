@@ -86,7 +86,7 @@ mein upar **Authorize** dabao kar paste karo.
 |---|---|---|
 | `POST /auth/signup` | Account banana | sab |
 | `POST /auth/login` | Login, token milta hai | sab |
-| `GET /auth/me` | Apni details | login |
+| `GET /auth/me` | Apni details (`can_supervise` bhi: supervisor aur coordinator ke liye true) | login |
 | `GET /profile/options` | Profile ke dropdown ki list (domains, skills, tools) | login |
 | `GET /profile/me` | Apni profile aur photo ka address | login |
 | `PUT /profile/me` | Profile edit (naam, bio, domains, skills, tools, visibility) | sirf student |
@@ -125,6 +125,105 @@ Photo ka address `http://localhost:8000` + `photo_url` hota hai (jaise `/uploads
 - Supervisor / coordinator: abhi sirf naam, role aur notifications.
 - Group, requests aur deadlines ka data tab bharega jab partner finder aur coordinator ka hissa bane ga.
 
+## Coordinator
+
+**Verification (ban chuki hai):** pehla coordinator ZabHub team khud `valid_zab_ids` table
+mein daalti hai (role `coordinator`, naam, e-mail, campus). Wo phir normal signup karta hai, aur
+backend check karta hai ke ZAB ID, campus, role aur e-mail us row se milte hain. Koi aur
+coordinator ban kar signup kare to "Signup failed" aata hai. Naam aur program list se copy hote hain.
+
+**Coordinator badalna (abhi nahi bana, plan hai):** ek campus ka ek hi coordinator hota hai.
+Database mein iske liye `coordinator_transfers` table aur 2 functions pehle se maujood hain
+(`request_coordinator_transfer`, `confirm_coordinator_transfer`). Flow:
+1. Purana coordinator apne campus ke ek supervisor ko chunta hai (naya coordinator pehle supervisor hona chahiye).
+2. Backend ek random token banata hai, database mein sirf uska hash save hota hai (2 din mein expire).
+3. Naye banday ko invite jata hai aur wo token se accept karta hai.
+4. Accept ke baad hi roles badalte hain: purana coordinator **supervisor** ban jata hai aur naya **coordinator**.
+   Saare access naye ke paas aa jate hain, kyunki access `role` se chalta hai.
+5. Naya invite bhejne par purana pending invite khud cancel ho jata hai.
+
+Banne wale routes:
+
+| Route | Kaun | Kaam |
+|---|---|---|
+| `GET /coordinator/supervisors` | coordinator | Apne campus ke supervisors ki list |
+| `POST /coordinator/transfer` | coordinator | Invite banana |
+| `POST /coordinator/transfer/accept` | naya banda | Token se accept karna |
+
+Faisla baqi hai: invite kaise pahunche (asli e-mail, ya token coordinator ko dikhaya jaye
+aur wo khud bheje).
+
+**Coordinator bhi supervisor hota hai:** hamari university mein coordinator baqi supervisors ki
+tarah groups ko supervise bhi karta hai, lekin wo **panel mein nahi hota**. Original schema mein
+har user ka ek hi role hota hai, is liye coordinator group ka supervisor nahi ban sakta tha.
+Isko `database/alter_coordinator_can_supervise.sql` file se theek kiya hai (schema ko dobara
+chalaye bina, ek baar run karni hai):
+- Group mein supervisor ke taur par coordinator aa sakta hai.
+- Student apni supervisor request coordinator ko bhej sakte hain, aur wo accept kar sakta hai.
+- Panel ke triggers nahi chhue, to coordinator panel head ya panel member nahi ban sakta.
+- Student phir bhi kabhi supervisor nahi ban sakta.
+
+**Login/signup mein coordinator:** coordinator ka ek hi account hota hai, ek hi login. Alag se
+"supervisor ki tarah login" nahi hota. Login aur `GET /auth/me` ke jawab mein `role` `coordinator`
+aata hai aur saath `can_supervise: true` bhi (supervisor ke liye bhi true, student ke liye false).
+Frontend `can_supervise` dekh kar coordinator ko supervisor wale pages (apne groups, weekly tasks)
+bhi dikha sakta hai, aur coordinator wale pages `role === "coordinator"` se. Supervisor wale
+routes mein `require_role("supervisor", "coordinator")` likhna hai.
+
+Backend mein jab supervisors ki list banegi (student 3 supervisors chunte hain) to query mein
+`role IN ('supervisor', 'coordinator')` likhna hoga, sirf `'supervisor'` nahi.
+
+## Database aur schema ka update
+
+Schema ki files `database/` folder mein hain:
+- `zabhub_projex_schema_final_v5.sql`: poori database (saari tables, triggers, functions).
+- `alter_coordinator_can_supervise.sql`: **humne schema update kiya hai**, original file ko nahi chheda,
+  ye chhoti file upar se lagti hai.
+
+**Update kyun kiya:** hamari university mein coordinator bhi baqi supervisors ki tarah groups ko
+supervise karta hai, lekin wo panel mein nahi hota. Original schema mein har user ka ek hi role hota
+hai aur database khud rokta tha ke coordinator group ka supervisor ban sake.
+
+**Is mein kya hai:**
+1. `check_group_member` (trigger function): group mein supervisor ke taur par coordinator aa sakta hai.
+2. `require_can_supervise` (nayi trigger function) aur 2 triggers (`trg_sreq_accepted`,
+   `trg_spref_role`): supervisor request coordinator ko bheji ja sakti hai aur wo accept kar sakta hai.
+3. `notify_document`: jab coordinator apne group ko document de to students ko notification jati hai.
+4. Panel ke triggers nahi chhue, to coordinator panel head ya panel member nahi ban sakta. Student
+   kabhi supervisor nahi ban sakta.
+
+Ye file do baar chalane par bhi koi nuksan nahi. Is ke baad koi bhi team (Laiba-Vandna samet) jo is
+database ko use kare, use ye file ek baar chalani hai.
+
+### Docker se chalana
+`Varsha-Humaira` folder mein. `docker-compose.yml` ab dono files khud chalati hai (pehle schema, phir ye update).
+
+Bilkul naya database (purana data **mit jayega**):
+```
+docker compose down -v
+docker compose up -d
+```
+Agar database pehle se chal raha hai aur data rakhna hai, to sirf update lagao:
+```
+Get-Content ..\database\alter_coordinator_can_supervise.sql | docker compose exec -T db psql -U zabhub -d zabhub
+```
+Aakhir mein `COMMIT` print hona chahiye.
+
+### pgAdmin se chalana
+1. Left side mein **Servers** par right click → **Register** → **Server**.
+   - General mein Name: `ZabHub`
+   - Connection mein Host: `localhost`, Port: `5433`, Maintenance database: `zabhub`,
+     Username: `zabhub`, Password: `zabhub`. **Save** karo.
+2. `ZabHub` → **Databases** → `zabhub` par right click → **Query Tool**.
+3. Query Tool ke upar folder wale icon (Open File) se `database/alter_coordinator_can_supervise.sql`
+   kholo aur **Execute** (play button ya F5) dabao. Neeche Messages mein `COMMIT` aana chahiye.
+4. Check karne ke liye ye query chalao, ek row aani chahiye:
+   ```sql
+   SELECT proname FROM pg_proc WHERE proname = 'require_can_supervise';
+   ```
+5. Tables dekhne ke liye: `zabhub` → **Schemas** → **public** → **Tables** → `users` par right click →
+   **View/Edit Data** → **All Rows**.
+
 ## Supervisor / coordinator ka signup test karne ke liye
 Coordinator ki staff list upload ka route abhi nahi bana. Test ke liye ek row haath se daalo
 (`Varsha-Humaira` folder mein):
@@ -140,9 +239,11 @@ docker compose exec db psql -U zabhub -d zabhub -c "SELECT id, zab_id, email, fu
 
 ## Abhi nahi bana (baad mein)
 - Password change
-- Coordinator ki staff list upload (CSV)
+- Coordinator badalna (invite aur accept, upar "Coordinator" mein plan likha hai)
 - Coordinator ki details jis se backend main verify ho and admin woh hoga 
+- Coordinator ki staff list upload (CSV)
 - Profile aur dashboard ke frontend pages
 - Notifications ka alag route (list aur "read" mark karna)
 - Partner finder, projects archive (FYP-1 final)
 - Idea overlap checker, WBS aur Gantt, task tracking, weekly log (FYP-2)
+- coordinator signup as supervisor hoga or coordinator?? yeh finalized nahi abhi  ( mere according as coordinator as coordinator signup login ho bcz uske bad use sbh dekhe ge screens-meeans supervisor wala bhi coordinator wala bhi and student side jo hoga woh toh hoga )
