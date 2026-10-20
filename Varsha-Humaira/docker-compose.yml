@@ -1,5 +1,6 @@
-# Database only. The first start creates all tables from db/zabhub_schema_final_clean.sql (it needs pgvector, which
-# this image already contains). Test data is optional and for a TEST database only.
+# Database only. The first start creates all tables from database/zabhub_projex_schema_final_v5.sql (it needs pgvector,
+# which this image already contains), then runs database/alter_coordinator_can_supervise.sql (the coordinator can also
+# supervise groups). Test data is optional and for a TEST database only.
 # To start again from zero:  docker compose down -v && docker compose up -d
 services:
   db:
@@ -11,6 +12,7 @@ services:
     ports: ["127.0.0.1:5433:5432"]
     volumes:
       - ../database/zabhub_projex_schema_final_v5.sql:/docker-entrypoint-initdb.d/01_schema.sql
+      - ../database/alter_coordinator_can_supervise.sql:/docker-entrypoint-initdb.d/02_coordinator_supervisor.sql
       - pgdata:/var/lib/postgresql/data
 volumes:
   pgdata:
