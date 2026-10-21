@@ -1,16 +1,10 @@
-# All the SQL of signup and login is here, one small function for each job.
-# "cur" is the database cursor, the route gives it to us.
-
 from datetime import datetime, timedelta, timezone
-
 
 def campus_exists(cur, campus):
     cur.execute("SELECT 1 FROM campuses WHERE name = %s", (campus,))
     return cur.fetchone() is not None
 
-
 def find_in_staff_list(cur, zab_id):
-    # row of the coordinator's staff list, or None if the ZAB ID is not there
     cur.execute(
         "SELECT role, program, campus, email, is_registered FROM valid_zab_ids WHERE zab_id = %s",
         (zab_id,),
@@ -19,7 +13,6 @@ def find_in_staff_list(cur, zab_id):
     if row is None:
         return None
     return dict(zip(["role", "program", "campus", "email", "is_registered"], row))
-
 
 def insert_user(cur, zab_id, email, full_name, campus, program, batch, password_hash, role):
     cur.execute(
@@ -31,10 +24,8 @@ def insert_user(cur, zab_id, email, full_name, campus, program, batch, password_
     )
     return cur.fetchone()[0]
 
-
 def insert_empty_profile(cur, user_id):
     cur.execute("INSERT INTO student_profiles (user_id) VALUES (%s)", (user_id,))
-
 
 def find_user_for_login(cur, zab_id, campus):
     cur.execute(
@@ -48,15 +39,12 @@ def find_user_for_login(cur, zab_id, campus):
     columns = ["id", "full_name", "role", "campus", "password_hash", "is_active", "locked_until"]
     return dict(zip(columns, row))
 
-
 def add_wrong_attempt(cur, user_id):
-    # the database adds 1 by itself, so two requests at the same moment cannot both read the old number
     cur.execute(
         "UPDATE users SET failed_login_count = failed_login_count + 1 WHERE id = %s RETURNING failed_login_count",
         (user_id,),
     )
     return cur.fetchone()[0]
-
 
 def lock_account(cur, user_id, minutes):
     locked_until = datetime.now(timezone.utc) + timedelta(minutes=minutes)
@@ -64,7 +52,6 @@ def lock_account(cur, user_id, minutes):
         "UPDATE users SET failed_login_count = 0, locked_until = %s WHERE id = %s",
         (locked_until, user_id),
     )
-
 
 def reset_wrong_attempts(cur, user_id):
     cur.execute(
@@ -75,6 +62,7 @@ def reset_wrong_attempts(cur, user_id):
 # ---------------------------------------------------------------- profile
 
 def get_profile(cur, user_id):
+    # looking_for_partner hata diya
     cur.execute(
         "SELECT bio, domains, skills, tools, is_visible, profile_completed FROM student_profiles WHERE user_id = %s",
         (user_id,),
@@ -84,9 +72,8 @@ def get_profile(cur, user_id):
         return None
     return dict(zip(["bio", "domains", "skills", "tools", "is_visible", "profile_completed"], row))
 
-
 def save_profile(cur, user_id, bio, domains, skills, tools, is_visible, completed):
-    # insert the profile row, or update it if it already exists
+    # looking_for_partner hata diya
     cur.execute(
         """INSERT INTO student_profiles (user_id, bio, domains, skills, tools, is_visible, profile_completed)
            VALUES (%s, %s, %s, %s, %s, %s, %s)
@@ -96,25 +83,53 @@ def save_profile(cur, user_id, bio, domains, skills, tools, is_visible, complete
          bio, domains, skills, tools, is_visible, completed),
     )
 
-
 def get_options(cur):
-    # the dropdown choices of the profile form, grouped as {"domain": [...], "skill": [...], "tool": [...]}
     cur.execute("SELECT category, label FROM expertise_options ORDER BY label")
     options = {"domain": [], "skill": [], "tool": []}
     for category, label in cur.fetchall():
         options[category].append(label)
     return options
 
-
 def update_full_name(cur, user_id, full_name):
     cur.execute("UPDATE users SET full_name = %s WHERE id = %s", (full_name, user_id))
-
 
 def get_photo_path(cur, user_id):
     cur.execute("SELECT photo_path FROM users WHERE id = %s", (user_id,))
     return cur.fetchone()[0]
 
-
 def save_photo_path(cur, user_id, photo_path):
-    # photo_path = None removes the photo
     cur.execute("UPDATE users SET photo_path = %s WHERE id = %s", (photo_path, user_id))
+
+# ------------------------------------------------------------ find partner
+
+# one student card: the account (users) + the saved expertise (student_profiles).
+# Only students who finished their profile and did not hide it, and never the person asking.
+# (the e-mail is NOT sent: other students do not need it)
+STUDENT_CARD_SQL = """
+    SELECT u.id, u.zab_id, u.full_name, u.program, u.batch, u.campus, u.photo_path,
+           p.bio, p.domains, p.skills, p.tools, p.is_visible
+    FROM users u
+    JOIN student_profiles p ON p.user_id = u.id
+    WHERE u.role = 'student' AND u.is_active
+      AND p.is_visible AND p.profile_completed
+      AND u.id <> %s"""
+STUDENT_CARD_COLUMNS = ["id", "zab_id", "full_name", "program", "batch", "campus", "photo_path",
+                        "bio", "domains", "skills", "tools", "is_visible"]
+
+
+def student_card(row):
+    card = dict(zip(STUDENT_CARD_COLUMNS, row))
+    photo_path = card.pop("photo_path")
+    card["photo_url"] = "/uploads/photos/" + photo_path if photo_path else None
+    return card
+
+
+def list_students(cur, my_id):
+    cur.execute(STUDENT_CARD_SQL + " ORDER BY u.full_name", (my_id,))
+    return [student_card(row) for row in cur.fetchall()]
+
+
+def get_student(cur, student_id, my_id):
+    cur.execute(STUDENT_CARD_SQL + " AND u.id = %s", (my_id, student_id))
+    row = cur.fetchone()
+    return None if row is None else student_card(row)
