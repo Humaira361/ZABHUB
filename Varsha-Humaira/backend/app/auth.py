@@ -154,4 +154,15 @@ def login(request: Request, data: LoginData):
 
 @router.get("/me")
 def me(user=Depends(get_current_user)):
-    return user
+    # Yahan hum database se check kar rahe hain ke profile complete hui hai ya nahi
+    profile_completed = False
+    
+    if user["role"] == "student":
+        with get_connection() as conn:
+            cur = conn.cursor()
+            cur.execute("SELECT profile_completed FROM student_profiles WHERE user_id = %s", (user["id"],))
+            row = cur.fetchone()
+            if row and row[0]:
+                profile_completed = True
+                
+    return {**user, "profile_completed": profile_completed}

@@ -1,5 +1,5 @@
 // Address of the FastAPI backend
-const API = "http://localhost:8000";
+export const API = "http://localhost:8000";
 export const TOKEN_KEY = "zabhub_token";
 
 // App.jsx gives us a function that logs the user out. We call it when the server says
