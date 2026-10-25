@@ -112,4 +112,4 @@ def one_student(student_id: int, user=Depends(require_role("student"))):
         student = get_student(conn.cursor(), student_id, user["id"])
     if student is None:
         fail("Student not found", 404)
-    return students
+    return student

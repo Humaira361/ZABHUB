@@ -8,10 +8,8 @@ import TopBar from "./TopBar";
 const NAV = [
   { key: "home", label: "Dashboard" },
   { key: "partners", label: "Find partner", roles: ["student"] },
-  { key: "supervisors", label: "Find supervisor", roles: ["student"], soon: true },
   { key: "overlap", label: "Idea overlap check", roles: ["student"], soon: true },
   { key: "archive", label: "Project archive", soon: true },
-  { key: "proposal", label: "Proposal", roles: ["student"], soon: true },
   { key: "profile", label: "My profile" },
 ];
 

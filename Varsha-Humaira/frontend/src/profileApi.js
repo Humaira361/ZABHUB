@@ -23,23 +23,23 @@ export const OPTIONS = [
   { category: "domain", label: "Augmented / Virtual Reality" },
   { category: "domain", label: "Embedded Systems" },
   { category: "domain", label: "DevOps" },
-  { category: "language", label: "Python" },
-  { category: "language", label: "Java" },
-  { category: "language", label: "JavaScript" },
-  { category: "language", label: "TypeScript" },
-  { category: "language", label: "C" },
-  { category: "language", label: "C++" },
-  { category: "language", label: "C#" },
-  { category: "language", label: "Dart" },
-  { category: "language", label: "Kotlin" },
-  { category: "language", label: "Swift" },
-  { category: "language", label: "PHP" },
-  { category: "language", label: "Go" },
-  { category: "language", label: "Rust" },
-  { category: "language", label: "SQL" },
-  { category: "language", label: "R" },
-  { category: "language", label: "MATLAB" },
-  { category: "language", label: "HTML / CSS" },
+  { category: "skill", label: "Python" },
+  { category: "skill", label: "Java" },
+  { category: "skill", label: "JavaScript" },
+  { category: "skill", label: "TypeScript" },
+  { category: "skill", label: "C" },
+  { category: "skill", label: "C++" },
+  { category: "skill", label: "C#" },
+  { category: "skill", label: "Dart" },
+  { category: "skill", label: "Kotlin" },
+  { category: "skill", label: "Swift" },
+  { category: "skill", label: "PHP" },
+  { category: "skill", label: "Go" },
+  { category: "skill", label: "Rust" },
+  { category: "skill", label: "SQL" },
+  { category: "skill", label: "R" },
+  { category: "skill", label: "MATLAB" },
+  { category: "skill", label: "HTML / CSS" },
   { category: "skill", label: "Data Analysis" },
   { category: "skill", label: "Machine Learning" },
   { category: "skill", label: "Deep Learning" },
@@ -105,11 +105,11 @@ export function applyProfile(user) {
 
 export async function getOptions() {
   if (USE_MOCK) return OPTIONS;
-  
+
   try {
     // Backend se data mangwayen
     const res = await api("/profile/options");
-    
+
     let allOptions = [];
     // Backend list of strings bhejta hai, hum unhein { category, label } mein convert karte hain
     if (res.domain && res.domain.length > 0) allOptions.push(...res.domain.map(l => ({ category: "domain", label: l })));
@@ -119,7 +119,7 @@ export async function getOptions() {
     // Agar database khali hai (yani allOptions.length 0 hai), toh local OPTIONS list use karein
     if (allOptions.length === 0) {
       console.warn("Database empty hai, frontend wali local list use ho rahi hai.");
-      return OPTIONS; 
+      return OPTIONS;
     }
     return allOptions;
   } catch (err) {
@@ -171,6 +171,7 @@ export function normalizeProfile(d) {
   return {
     ...d,
     photo: photoUrl(rawPhoto),
+    is_visible: (d.profile ? d.profile.is_visible : d.is_visible) !== false,   // NEW: shown in Find Partner?
     bio: typeof bio === "string" ? bio : "",
     domains: pick(/domain/, /domain/),
     skills: pick(/skill/, /skill/),

@@ -53,7 +53,7 @@ function Picker({ title, placeholder, max, options, items, onChange }) {
             className="input"
             autoFocus
             value={custom}
-            maxLength={40}
+            maxLength={80}
             placeholder="Type and press Enter"
             onChange={(e) => setCustom(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCustom(); } }}
@@ -81,6 +81,7 @@ export default function ExpertiseForm({ user, initial = {}, onSave, onCancel, su
   const [domains, setDomains] = useState(initial.domains || []);
   const [skills, setSkills] = useState(initial.skills || []);
   const [tools, setTools] = useState(initial.tools || []);
+  const [visible, setVisible] = useState(initial.is_visible ?? true);   // shown in Find Partner?
   const [options, setOptions] = useState({ domain: [], skill: [], tool: [] });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -88,7 +89,7 @@ export default function ExpertiseForm({ user, initial = {}, onSave, onCancel, su
   useEffect(() => {
     getOptions().then((list) => {
       const pick = (...cats) => list.filter((o) => cats.includes(o.category)).map((o) => o.label);
-      setOptions({ domain: pick("domain"), skill: pick("skill"), tool: pick("tool", "language") });
+      setOptions({ domain: pick("domain"), skill: pick("skill"), tool: pick("tool") });
     });
   }, []);
 
@@ -104,8 +105,7 @@ export default function ExpertiseForm({ user, initial = {}, onSave, onCancel, su
         domains,
         skills,
         tools,
-        is_visible: initial.is_visible ?? true,
-        looking_for_partner: initial.looking_for_partner ?? true,
+        is_visible: visible,
       });
     } catch (err) {
       setError(err.message);
@@ -120,7 +120,7 @@ export default function ExpertiseForm({ user, initial = {}, onSave, onCancel, su
       <section className="sec">
         <h3>About you</h3>
         <textarea
-          className="input "
+          className="input"
           value={bio}
           maxLength={BIO_MAX}
           onChange={(e) => setBio(e.target.value)}
@@ -136,10 +136,21 @@ export default function ExpertiseForm({ user, initial = {}, onSave, onCancel, su
       <Picker title="Technologies and tools" placeholder="Select a technology" max={LIMITS.tools}
               options={options.tool} items={tools} onChange={setTools} />
 
-      {error && <div className="error ">{error}</div>}
+      <section className="sec">
+        <h3>Partner Finder</h3>
+        <label className="tog">
+          <input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} />
+          <span>
+            <b>Show my profile in Find Partner</b>
+            <small>Other students can see you and send a partner request. Turn this off if you already have a partner.</small>
+          </span>
+        </label>
+      </section>
+
+      {error && <div className="error">{error}</div>}
 
       <div className="actions">
-        <button className="btn " type="submit" disabled={saving}>{saving ? "Saving..." : submitLabel}</button>
+        <button className="btn" type="submit" disabled={saving}>{saving ? "Saving..." : submitLabel}</button>
         {onCancel && <button className="btn-small" type="button" onClick={onCancel}>{cancelLabel}</button>}
       </div>
     </form>

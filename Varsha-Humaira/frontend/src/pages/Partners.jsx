@@ -2,12 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import AppShell from "../components/AppShell";
 import Avatar from "../components/Avatar";
 import { listPartners, getSentIds, sendRequest } from "../partnerApi";
-import { OPTIONS } from "../profileApi";
+import { getOptions } from "../profileApi";
 
 export const initials = (name) =>
   (name || "?").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
-
-const DOMAINS = OPTIONS.filter((o) => o.category === "domain").map((o) => o.label);
 
 export default function Partners({ user, onLogout, onNavigate, onOpen }) {
   const [list, setList] = useState(null);
@@ -16,9 +14,11 @@ export default function Partners({ user, onLogout, onNavigate, onOpen }) {
   const [domain, setDomain] = useState("");
   const [sent, setSent] = useState(getSentIds(user));
   const [busy, setBusy] = useState("");
+  const [domains, setDomains] = useState([]);     // the filter list, from the database (like the set-up dropdowns)
 
   useEffect(() => {
     listPartners(user).then(setList).catch((e) => setError(e.message));
+    getOptions().then((all) => setDomains(all.filter((o) => o.category === "domain").map((o) => o.label)));
   }, []);
 
   async function send(s) {
@@ -55,7 +55,7 @@ export default function Partners({ user, onLogout, onNavigate, onOpen }) {
                  placeholder="Search by name, ZAB ID, skill, domain or tool" aria-label="Search students" />
           <select className="input" value={domain} onChange={(e) => setDomain(e.target.value)} aria-label="Filter by domain">
             <option value="">All domains</option>
-            {DOMAINS.map((d) => <option key={d}>{d}</option>)}
+            {domains.map((d) => <option key={d}>{d}</option>)}
           </select>
         </div>
 
