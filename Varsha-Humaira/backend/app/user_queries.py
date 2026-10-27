@@ -1,135 +1,313 @@
 from datetime import datetime, timedelta, timezone
 
 def campus_exists(cur, campus):
-    cur.execute("SELECT 1 FROM campuses WHERE name = %s", (campus,))
+    cur.execute(
+        "SELECT 1 FROM campuses WHERE name = %s",
+        (campus,),
+    )
     return cur.fetchone() is not None
+
 
 def find_in_staff_list(cur, zab_id):
     cur.execute(
-        "SELECT role, program, campus, email, is_registered FROM valid_zab_ids WHERE zab_id = %s",
+        """SELECT role, program, campus, email, is_registered
+           FROM valid_zab_ids WHERE zab_id = %s""",
         (zab_id,),
     )
     row = cur.fetchone()
+
     if row is None:
         return None
-    return dict(zip(["role", "program", "campus", "email", "is_registered"], row))
 
-def insert_user(cur, zab_id, email, full_name, campus, program, batch, password_hash, role):
+    return dict(
+        zip(
+            ["role", "program", "campus", "email", "is_registered"],
+            row,
+        )
+    )
+
+
+def insert_user(
+    cur,
+    zab_id,
+    email,
+    full_name,
+    campus,
+    program,
+    batch,
+    password_hash,
+    role,
+):
     cur.execute(
         """INSERT INTO users
-           (zab_id, email, full_name, campus, program, batch, password_hash, role)
+           (zab_id, email, full_name, campus, program, batch,
+            password_hash, role)
            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
            RETURNING id""",
-        (zab_id, email, full_name, campus, program, batch, password_hash, role),
+        (
+            zab_id,
+            email,
+            full_name,
+            campus,
+            program,
+            batch,
+            password_hash,
+            role,
+        ),
     )
     return cur.fetchone()[0]
 
+
 def insert_empty_profile(cur, user_id):
-    cur.execute("INSERT INTO student_profiles (user_id) VALUES (%s)", (user_id,))
+    cur.execute(
+        "INSERT INTO student_profiles (user_id) VALUES (%s)",
+        (user_id,),
+    )
+
 
 def find_user_for_login(cur, zab_id, campus):
     cur.execute(
-        """SELECT id, full_name, role, campus, password_hash, is_active, locked_until
-           FROM users WHERE zab_id = %s AND campus = %s""",
+        """SELECT id, full_name, role, campus, password_hash,
+                  is_active, locked_until
+           FROM users
+           WHERE zab_id = %s AND campus = %s""",
         (zab_id, campus),
     )
     row = cur.fetchone()
+
     if row is None:
         return None
-    columns = ["id", "full_name", "role", "campus", "password_hash", "is_active", "locked_until"]
+
+    columns = [
+        "id",
+        "full_name",
+        "role",
+        "campus",
+        "password_hash",
+        "is_active",
+        "locked_until",
+    ]
+
     return dict(zip(columns, row))
+
 
 def add_wrong_attempt(cur, user_id):
     cur.execute(
-        "UPDATE users SET failed_login_count = failed_login_count + 1 WHERE id = %s RETURNING failed_login_count",
+        """UPDATE users
+           SET failed_login_count = failed_login_count + 1
+           WHERE id = %s
+           RETURNING failed_login_count""",
         (user_id,),
     )
     return cur.fetchone()[0]
 
+
 def lock_account(cur, user_id, minutes):
-    locked_until = datetime.now(timezone.utc) + timedelta(minutes=minutes)
+    locked_until = datetime.now(timezone.utc) + timedelta(
+        minutes=minutes
+    )
+
     cur.execute(
-        "UPDATE users SET failed_login_count = 0, locked_until = %s WHERE id = %s",
+        """UPDATE users
+           SET failed_login_count = 0, locked_until = %s
+           WHERE id = %s""",
         (locked_until, user_id),
     )
 
+
 def reset_wrong_attempts(cur, user_id):
     cur.execute(
-        "UPDATE users SET failed_login_count = 0, locked_until = NULL, last_login_at = now() WHERE id = %s",
+        """UPDATE users
+           SET failed_login_count = 0,
+               locked_until = NULL,
+               last_login_at = now()
+           WHERE id = %s""",
         (user_id,),
     )
 
-# ---------------------------------------------------------------- profile
+
+# ------------------------------------------------------------
+# Profile
+# ------------------------------------------------------------
 
 def get_profile(cur, user_id):
-    # looking_for_partner hata diya
     cur.execute(
-        "SELECT bio, domains, skills, tools, is_visible, profile_completed FROM student_profiles WHERE user_id = %s",
+        """SELECT bio, domains, languages, skills, tools,
+                  is_visible, profile_completed
+           FROM student_profiles
+           WHERE user_id = %s""",
+        (user_id,),
+    )
+
+    row = cur.fetchone()
+
+    if row is None:
+        return None
+
+    columns = [
+        "bio",
+        "domains",
+        "languages",
+        "skills",
+        "tools",
+        "is_visible",
+        "profile_completed",
+    ]
+
+    return dict(zip(columns, row))
+
+
+def save_profile(
+    cur,
+    user_id,
+    bio,
+    domains,
+    languages,
+    skills,
+    tools,
+    is_visible,
+    completed,
+):
+    cur.execute(
+        """INSERT INTO student_profiles
+           (user_id, bio, domains, languages, skills, tools,
+            is_visible, profile_completed)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+           ON CONFLICT (user_id) DO UPDATE
+           SET bio = %s,
+               domains = %s,
+               languages = %s,
+               skills = %s,
+               tools = %s,
+               is_visible = %s,
+               profile_completed = %s""",
+        (
+            user_id,
+            bio,
+            domains,
+            languages,
+            skills,
+            tools,
+            is_visible,
+            completed,
+            bio,
+            domains,
+            languages,
+            skills,
+            tools,
+            is_visible,
+            completed,
+        ),
+    )
+
+
+def get_options(cur):
+    cur.execute(
+        """SELECT category, label
+           FROM expertise_options
+           ORDER BY label"""
+    )
+
+    options = {
+        "domain": [],
+        "language": [],
+        "skill": [],
+        "tool": [],
+    }
+
+    for category, label in cur.fetchall():
+        if category in options:
+            options[category].append(label)
+
+    return options
+
+
+def update_full_name(cur, user_id, full_name):
+    cur.execute(
+        "UPDATE users SET full_name = %s WHERE id = %s",
+        (full_name, user_id),
+    )
+
+
+def get_photo_path(cur, user_id):
+    cur.execute(
+        "SELECT photo_path FROM users WHERE id = %s",
         (user_id,),
     )
     row = cur.fetchone()
-    if row is None:
-        return None
-    return dict(zip(["bio", "domains", "skills", "tools", "is_visible", "profile_completed"], row))
+    return row[0] if row else None
 
-def save_profile(cur, user_id, bio, domains, skills, tools, is_visible, completed):
-    # looking_for_partner hata diya
-    cur.execute(
-        """INSERT INTO student_profiles (user_id, bio, domains, skills, tools, is_visible, profile_completed)
-           VALUES (%s, %s, %s, %s, %s, %s, %s)
-           ON CONFLICT (user_id) DO UPDATE
-           SET bio = %s, domains = %s, skills = %s, tools = %s, is_visible = %s, profile_completed = %s""",
-        (user_id, bio, domains, skills, tools, is_visible, completed,
-         bio, domains, skills, tools, is_visible, completed),
-    )
-
-def get_options(cur):
-    cur.execute("SELECT category, label FROM expertise_options ORDER BY label")
-    options = {"domain": [], "skill": [], "tool": []}
-    for category, label in cur.fetchall():
-        options[category].append(label)
-    return options
-
-def update_full_name(cur, user_id, full_name):
-    cur.execute("UPDATE users SET full_name = %s WHERE id = %s", (full_name, user_id))
-
-def get_photo_path(cur, user_id):
-    cur.execute("SELECT photo_path FROM users WHERE id = %s", (user_id,))
-    return cur.fetchone()[0]
 
 def save_photo_path(cur, user_id, photo_path):
-    cur.execute("UPDATE users SET photo_path = %s WHERE id = %s", (photo_path, user_id))
+    cur.execute(
+        "UPDATE users SET photo_path = %s WHERE id = %s",
+        (photo_path, user_id),
+    )
 
-# ------------------------------------------------------------ find partner
 
-# one student card: the account (users) + the saved expertise (student_profiles).
-# Only students who finished their profile and did not hide it, and never the person asking.
-# (the e-mail is NOT sent: other students do not need it)
+# ------------------------------------------------------------
+# Find Partner
+# ------------------------------------------------------------
+
 STUDENT_CARD_SQL = """
-    SELECT u.id, u.zab_id, u.full_name, u.program, u.batch, u.campus, u.photo_path,
-           p.bio, p.domains, p.skills, p.tools, p.is_visible
+    SELECT u.id, u.zab_id, u.full_name, u.program, u.batch,
+           u.campus, u.photo_path,
+           p.bio, p.domains, p.languages, p.skills, p.tools,
+           p.is_visible
     FROM users u
     JOIN student_profiles p ON p.user_id = u.id
-    WHERE u.role = 'student' AND u.is_active
-      AND p.is_visible AND p.profile_completed
-      AND u.id <> %s"""
-STUDENT_CARD_COLUMNS = ["id", "zab_id", "full_name", "program", "batch", "campus", "photo_path",
-                        "bio", "domains", "skills", "tools", "is_visible"]
+    WHERE u.role = 'student'
+      AND u.is_active
+      AND p.is_visible
+      AND p.profile_completed
+      AND u.id <> %s
+"""
+
+STUDENT_CARD_COLUMNS = [
+    "id",
+    "zab_id",
+    "full_name",
+    "program",
+    "batch",
+    "campus",
+    "photo_path",
+    "bio",
+    "domains",
+    "languages",
+    "skills",
+    "tools",
+    "is_visible",
+]
 
 
 def student_card(row):
     card = dict(zip(STUDENT_CARD_COLUMNS, row))
+
     photo_path = card.pop("photo_path")
-    card["photo_url"] = "/uploads/photos/" + photo_path if photo_path else None
+
+    card["photo_url"] = (
+        "/uploads/photos/" + photo_path
+        if photo_path
+        else None
+    )
+
     return card
 
 
 def list_students(cur, my_id):
-    cur.execute(STUDENT_CARD_SQL + " ORDER BY u.full_name", (my_id,))
+    cur.execute(
+        STUDENT_CARD_SQL + " ORDER BY u.full_name",
+        (my_id,),
+    )
     return [student_card(row) for row in cur.fetchall()]
 
 
 def get_student(cur, student_id, my_id):
-    cur.execute(STUDENT_CARD_SQL + " AND u.id = %s", (my_id, student_id))
+    cur.execute(
+        STUDENT_CARD_SQL + " AND u.id = %s",
+        (my_id, student_id),
+    )
+
     row = cur.fetchone()
+
     return None if row is None else student_card(row)

@@ -95,7 +95,8 @@ def signup(request: Request, data: SignupData):
         if "already registered" in message:      # two signups at the same moment
             fail("This ZAB ID is already registered. Please log in", 409)
         fail(STAFF_MISMATCH)
-    
+    except psycopg.Error:
+        fail("Signup failed. Please check your details and try again.")
     return {"message": "Account created", "user_id": user_id, "role": data.role}
 
 
@@ -119,7 +120,7 @@ def check_login(data):
             # same message as a wrong password, so nobody can find out which IDs exist
             return None, "Invalid ZAB ID, campus or password", 401
         if not user["is_active"]:
-            return None, "This account is disabled", 401
+            return None, "Invalid ZAB ID, campus or password", 401
         if user["locked_until"] is not None and user["locked_until"] > datetime.now(timezone.utc):
             return None, "Too many wrong attempts. Please try again later", 429
 

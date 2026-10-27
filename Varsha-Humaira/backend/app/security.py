@@ -11,6 +11,8 @@ from app.db import get_connection   # db.py also loads the .env file
 SECRET_KEY = os.getenv("SECRET_KEY")
 if not SECRET_KEY:
     raise RuntimeError("SECRET_KEY is missing in the .env file")
+if len(SECRET_KEY.encode()) < 32:
+    raise RuntimeError("SECRET_KEY must be at least 32 characters long")
 
 TOKEN_HOURS = 8
 
