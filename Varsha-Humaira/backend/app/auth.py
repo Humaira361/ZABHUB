@@ -95,9 +95,7 @@ def signup(request: Request, data: SignupData):
         if "already registered" in message:      # two signups at the same moment
             fail("This ZAB ID is already registered. Please log in", 409)
         fail(STAFF_MISMATCH)
-    except psycopg.Error:
-        fail("Could not create the account, please check the data")
-
+    
     return {"message": "Account created", "user_id": user_id, "role": data.role}
 
 

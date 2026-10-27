@@ -133,6 +133,11 @@ export default function Profile({ user, onLogout, onNavigate, onUpdated }) {
                   <Section title="Domains"><Tags items={p.domains} /></Section>
                   <Section title="Skills"><Tags items={p.skills} /></Section>
                   <Section title="Technologies and tools"><Tags items={p.tools} /></Section>
+                  <Section title="Partner Finder">
+                    <p className="sec-text">
+                      {p.is_visible ? "Visible in Find Partner" : "Hidden from Find Partner"}
+                    </p>
+                  </Section>
                 </>
               )}
             </div>
