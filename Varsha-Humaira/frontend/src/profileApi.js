@@ -332,8 +332,6 @@ export async function getProfile(user) {
   if (!USE_MOCK) {
     const data = await api("/profile/me");
 
-    console.log("GET /profile/me ->", data);
-
     return normalizeProfile(data);
   }
 
@@ -354,14 +352,11 @@ export async function getProfile(user) {
 
 export async function saveProfile(user, body) {
   if (!USE_MOCK) {
-    console.log("PUT /profile/me sends", body);
 
     const response = await api("/profile/me", {
       method: "PUT",
       body: JSON.stringify(body),
     });
-
-    console.log("PUT /profile/me answered", response);
 
     return response;
   }

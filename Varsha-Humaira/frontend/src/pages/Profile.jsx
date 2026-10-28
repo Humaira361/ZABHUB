@@ -131,6 +131,7 @@ export default function Profile({ user, onLogout, onNavigate, onUpdated }) {
                     {p.bio ? <p className="sec-text">{p.bio}</p> : <span className="muted">Nothing added yet</span>}
                   </Section>
                   <Section title="Domains"><Tags items={p.domains} /></Section>
+                  <Section title="Programming Languages"><Tags items={p.languages} /></Section>
                   <Section title="Skills"><Tags items={p.skills} /></Section>
                   <Section title="Technologies and tools"><Tags items={p.tools} /></Section>
                   <Section title="Partner Finder">
