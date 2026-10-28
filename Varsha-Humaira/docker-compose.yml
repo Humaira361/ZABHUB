@@ -13,6 +13,7 @@ services:
     volumes:
       - ../database/zabhub_projex_schema_final_v5.sql:/docker-entrypoint-initdb.d/01_schema.sql
       - ../database/alter_coordinator_can_supervise.sql:/docker-entrypoint-initdb.d/02_coordinator_supervisor.sql
+      - ../database/alter_expertise_languages_and_OTP_migration.sql:/docker-entrypoint-initdb.d/03_expertise_languages.sql
       - pgdata:/var/lib/postgresql/data
 volumes:
   pgdata:

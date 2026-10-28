@@ -28,6 +28,9 @@ export default function Signup({ onSignedUp, goLogin }) {
     if (form.password.length < 8) {
       return setError("Password must be at least 8 characters long");
     }
+    if (form.password.length > 72) {
+      return setError("Password must be 8 to 72 characters long");
+    }
     if (!/[A-Za-z]/.test(form.password) || !/[0-9]/.test(form.password)) {
       return setError("Password must contain at least one letter and one number");
     }
