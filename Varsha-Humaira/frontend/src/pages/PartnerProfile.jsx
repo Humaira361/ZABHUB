@@ -77,9 +77,10 @@ export default function PartnerProfile({ user, partner, onBack, onLogout, onNavi
           <Section title="About">
             {s.bio ? <p className="sec-text">{s.bio}</p> : <span className="muted">Nothing added yet</span>}
           </Section>
-          <Section title="Domains"><Tags items={s.domains} /></Section>
-          <Section title="Skills"><Tags items={s.skills} /></Section>
-          <Section title="Technologies and tools"><Tags items={s.tools} /></Section>
+          <Section title="Domains"><Tags items={p.domains} /></Section>
+          <Section title="Programming Languages"><Tags items={p.languages} /></Section>
+          <Section title="Skills"><Tags items={p.skills} /></Section>
+          <Section title="Technologies and tools"><Tags items={p.tools} /></Section>
         </div>
       </main>
     </AppShell>

@@ -39,7 +39,7 @@ export default function Partners({ user, onLogout, onNavigate, onOpen }) {
     return list.filter((s) => {
       if (domain && !s.domains.includes(domain)) return false;
       if (!t) return true;
-      const hay = [s.full_name, s.zab_id, s.bio, ...s.domains, ...s.skills, ...s.tools].join(" ").toLowerCase();
+      const hay = [s.full_name, s.zab_id, s.bio, ...s.domains, ...(s.languages || []), ...s.skills, ...s.tools].join(" ").toLowerCase();
       return hay.includes(t);
     });
   }, [list, q, domain]);
@@ -52,7 +52,7 @@ export default function Partners({ user, onLogout, onNavigate, onOpen }) {
 
         <div className="search-bar">
           <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)}
-                 placeholder="Search by name, ZAB ID, skill, domain or tool" aria-label="Search students" />
+                 placeholder="Search by name, ZAB ID, programming language, skill, domain or tool" aria-label="Search students" />
           <select className="input" value={domain} onChange={(e) => setDomain(e.target.value)} aria-label="Filter by domain">
             <option value="">All domains</option>
             {domains.map((d) => <option key={d}>{d}</option>)}
