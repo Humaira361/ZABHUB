@@ -1,4 +1,7 @@
+import csv
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
 
 def campus_exists(cur, campus):
     cur.execute(
@@ -68,7 +71,7 @@ def insert_empty_profile(cur, user_id):
 def find_user_for_login(cur, zab_id, campus):
     cur.execute(
         """SELECT id, full_name, role, campus, password_hash,
-                  is_active, locked_until
+                  is_active, locked_until, batch
            FROM users
            WHERE zab_id = %s AND campus = %s""",
         (zab_id, campus),
@@ -86,9 +89,57 @@ def find_user_for_login(cur, zab_id, campus):
         "password_hash",
         "is_active",
         "locked_until",
+        "batch",
     ]
 
     return dict(zip(columns, row))
+
+
+# The students whose FYP result is already uploaded. Edit this file to change the list,
+# no database command is needed. Rows with result_uploaded TRUE cannot sign up or log in.
+FYP_RESULTS_FILE = Path(__file__).resolve().parent.parent / "fyp_results.csv"
+
+_fyp_cache = {"stamp": None, "ids": set()}
+
+
+def _read_fyp_ids():
+    """ZAB IDs marked TRUE in fyp_results.csv. The file is read again only when it changes."""
+    try:
+        info = FYP_RESULTS_FILE.stat()
+    except OSError:
+        if _fyp_cache["stamp"] != "missing":
+            print("WARNING: %s not found, nobody is blocked by FYP result" % FYP_RESULTS_FILE)
+        _fyp_cache.update(stamp="missing", ids=set())
+        return _fyp_cache["ids"]
+
+    stamp = (info.st_mtime_ns, info.st_size)
+
+    if _fyp_cache["stamp"] != stamp:
+        ids = set()
+
+        with open(FYP_RESULTS_FILE, newline="", encoding="utf-8-sig") as f:
+            lines = [
+                line for line in f
+                if line.strip() and not line.lstrip().startswith("#")
+            ]
+
+        for row in csv.DictReader(lines):
+            row = {
+                (key or "").strip().lower(): (value or "").strip()
+                for key, value in row.items()
+            }
+
+            if row.get("result_uploaded", "").lower() in ("true", "t", "yes", "1"):
+                ids.add(row.get("zab_id", ""))
+
+        _fyp_cache.update(stamp=stamp, ids=ids)
+
+    return _fyp_cache["ids"]
+
+
+def has_fyp_result(cur, zab_id):
+    """True if this student's FYP result is already uploaded (listed TRUE in fyp_results.csv)."""
+    return zab_id in _read_fyp_ids()
 
 
 def add_wrong_attempt(cur, user_id):

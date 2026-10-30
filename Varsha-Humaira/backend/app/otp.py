@@ -49,20 +49,11 @@ def otp_is_correct(email, otp, saved_hash):
 def send_otp_email(to_email, otp):
     """
     Send email using SMTP.
-
-    OTP is printed only when OTP_TEST_MODE=true.
-    This option must only be used for local development.
     """
     mail_user = os.getenv("MAIL_USER")
     mail_password = os.getenv("MAIL_PASSWORD")
 
     if not mail_user or not mail_password:
-        if os.getenv("OTP_TEST_MODE", "").lower() == "true":
-            print(
-                f"LOCAL TEST MODE: OTP for {to_email} is {otp}"
-            )
-            return
-
         raise RuntimeError(
             "Email settings are missing. Configure MAIL_USER and MAIL_PASSWORD."
         )

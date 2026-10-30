@@ -45,10 +45,6 @@ export default function PartnerProfile({ user, partner, onBack, onLogout, onNavi
   return (
     <AppShell user={user} onLogout={onLogout} onNavigate={onNavigate} active="partners">
       <main className="page">
-        <button type="button" className="btn-back" onClick={onBack}>
-          <span aria-hidden="true">&larr;</span> Back
-        </button>
-
         <div className="page-head">
           <div className="person">
             <Avatar name={s.full_name} src={s.photo} className="avatar" zoom />
@@ -77,10 +73,10 @@ export default function PartnerProfile({ user, partner, onBack, onLogout, onNavi
           <Section title="About">
             {s.bio ? <p className="sec-text">{s.bio}</p> : <span className="muted">Nothing added yet</span>}
           </Section>
-          <Section title="Domains"><Tags items={p.domains} /></Section>
-          <Section title="Programming Languages"><Tags items={p.languages} /></Section>
-          <Section title="Skills"><Tags items={p.skills} /></Section>
-          <Section title="Technologies and tools"><Tags items={p.tools} /></Section>
+          <Section title="Domains"><Tags items={s.domains} /></Section>
+          <Section title="Programming Languages"><Tags items={s.languages} /></Section>
+          <Section title="Skills"><Tags items={s.skills} /></Section>
+          <Section title="Technologies and tools"><Tags items={s.tools} /></Section>
         </div>
       </main>
     </AppShell>

@@ -6,8 +6,9 @@ function initials(name = "") {
 
 // Header for every logged-in screen: [hamburger] logo + name on the left,
 // avatar (opens My profile) + Logout on the right.
-// onMenu is given by AppShell; pages without a menu (the set-up page) simply have no hamburger.
-export default function TopBar({ user, onLogout, onProfile, onMenu }) {
+// onMenu, onHome and onBack are given by AppShell; pages without them (the set-up page) simply
+// have no hamburger, no Back button and a ZabHub name that is not clickable.
+export default function TopBar({ user, onLogout, onProfile, onMenu, onHome, onBack, canBack }) {
   const who = (
     <>
       <span className="av">{initials(user.full_name)}</span>
@@ -23,10 +24,25 @@ export default function TopBar({ user, onLogout, onProfile, onMenu }) {
             <i /><i /><i />
           </button>
         )}
-        <div className="brand">
-          <img src={logo} alt="SZABIST logo" />
-          <span>ZabHub</span>
-        </div>
+        {onBack && (
+          <button type="button" className="top-back" onClick={onBack} disabled={!canBack}
+                  aria-label="Go back" title="Back">
+            <span aria-hidden="true">&larr;</span>
+            <span className="top-back-text">Back</span>
+          </button>
+        )}
+        {onHome ? (
+          <button type="button" className="brand brand-btn" onClick={onHome}
+                  aria-label="ZabHub home" title="Go to the home page">
+            <img src={logo} alt="SZABIST logo" />
+            <span>ZabHub</span>
+          </button>
+        ) : (
+          <div className="brand">
+            <img src={logo} alt="SZABIST logo" />
+            <span>ZabHub</span>
+          </div>
+        )}
       </div>
 
       <div className="top-right">

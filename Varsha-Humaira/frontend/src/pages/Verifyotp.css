@@ -1,0 +1,71 @@
+/* OTP screen (only used by VerifyOtp.jsx). Uses the colours from style.css */
+
+.otp-email {
+  margin: 0;
+  font-weight: 700;
+  color: var(--navy);
+  word-break: break-all;
+}
+
+.otp-boxes {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.otp-box {
+  flex: 1;
+  min-width: 0;
+  max-width: 52px;
+  height: 58px;
+  padding: 0;
+  text-align: center;
+  font: inherit;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--navy);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.otp-box:focus {
+  outline: 0;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px rgba(12, 77, 161, 0.15);
+}
+
+.otp-box:disabled {
+  opacity: 0.6;
+}
+
+.otp-resend {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.otp-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--navy);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.otp-link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.otp-note {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}

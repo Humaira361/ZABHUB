@@ -1,5 +1,3 @@
-# The SQL of the dashboard cards. "cur" is the database cursor, the route gives it to us.
-
 
 def get_group_card(cur, user_id):
     # the group of this student, or None if he is not in a group yet

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { getOptions } from "../profileApi";
 import PersonDetails from "./PersonDetails";
@@ -190,6 +189,11 @@ export default function ExpertiseForm({
 
     if (domains.length > LIMITS.domains) {
       setError("You can select a maximum of 3 domains.");
+      return;
+    }
+
+    if (languages.length === 0) {
+      setError("Pick at least one programming language.");
       return;
     }
 

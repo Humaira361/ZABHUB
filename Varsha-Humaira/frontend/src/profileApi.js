@@ -1,8 +1,3 @@
-
-// Profile + expertise calls in one place.
-// USE_MOCK = true  -> data is saved in browser localStorage.
-// USE_MOCK = false -> data is saved through the real backend.
-
 import { api, API, TOKEN_KEY } from "./api";
 
 export const USE_MOCK = false;

@@ -162,7 +162,13 @@ label {
   background: none;
   color: var(--muted);
   cursor: pointer;
-  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.eye:hover {
+  color: var(--blue);
 }
 
 .error,
@@ -1284,4 +1290,3 @@ textarea.input {
 .tog input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--navy); flex: none; }
 .tog b { display: block; color: var(--navy); }
 .tog small { display: block; color: var(--muted); font-size: 12.5px; }
-

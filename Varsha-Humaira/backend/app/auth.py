@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
 from app.db import get_connection
-from app.form_checks import check_signup_form
+from app.form_checks import CURRENT_BATCH, check_signup_form
 from app.limiter import limiter
 from app.otp import (
     MAX_OTP_TRIES,
@@ -32,11 +32,16 @@ from app.user_queries import (
     campus_exists,
     find_in_staff_list,
     find_user_for_login,
+    has_fyp_result,
     insert_empty_profile,
     insert_user,
     lock_account,
     reset_wrong_attempts,
 )
+
+FYP_DONE_SIGNUP = "You have already completed your FYP and cannot signup."
+FYP_DONE_LOGIN = "You have already completed your FYP. You cannot login again."
+NOT_ELIGIBLE_LOGIN = "You are not eligible to log in yet."
 
 router = APIRouter()
 
@@ -111,6 +116,13 @@ def signup(request: Request, data: SignupData):
     full_name = " ".join(data.full_name.split())
 
     check_signup_form(data, zab_id, email, full_name)
+
+    # A student whose FYP result is already uploaded cannot sign up.
+    # This is checked before anything else is saved, so no OTP is e-mailed.
+    if data.role == "student":
+        with get_connection() as conn:
+            if has_fyp_result(conn.cursor(), zab_id):
+                fail(FYP_DONE_SIGNUP, 403)
 
     password_hash = hash_password(data.password)
     batch = data.batch.strip() if data.role == "student" else None
@@ -237,10 +249,8 @@ def check_otp(email, otp):
         if not otp_is_correct(email, otp.strip(), row["otp_hash"]):
             add_wrong_try(cur, email)
 
-            # Re-read the row to check the updated attempt count.
             updated_row = find_pending(cur, email)
 
-            # Delete the pending signup on the fifth wrong attempt.
             if updated_row["wrong_tries"] >= MAX_OTP_TRIES:
                 delete_pending(cur, email)
                 return (
@@ -326,7 +336,6 @@ def resend_otp(request: Request, data: ResendData):
             )
 
         elif row["wrong_tries"] >= MAX_OTP_TRIES:
-            # Exit normally to commit the deletion.
             delete_pending(cur, email)
 
             return_message = (
@@ -348,7 +357,6 @@ def resend_otp(request: Request, data: ResendData):
         else:
             otp = make_otp()
 
-            # Keep wrong_tries unchanged when resending.
             updated = new_code_for_pending(
                 cur,
                 email,
@@ -429,6 +437,16 @@ def check_login(data):
             )
 
         reset_wrong_attempts(cur, user["id"])
+
+        # Eligibility is checked after the password, so a wrong password never shows it.
+        if user["role"] == "student":
+            batch = user["batch"]
+
+            if batch and batch.isdigit() and int(batch) > CURRENT_BATCH:
+                return None, NOT_ELIGIBLE_LOGIN, 403
+
+            if has_fyp_result(cur, data.zab_id.strip()):
+                return None, FYP_DONE_LOGIN, 403
 
         return user, None, None
 

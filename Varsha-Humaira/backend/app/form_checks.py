@@ -1,4 +1,3 @@
-
 import re
 
 from app.security import fail
@@ -23,6 +22,11 @@ def check_password(password, confirm_password):
         fail("Password must contain at least one letter and one number")
 
 
+# The batch that is doing its FYP now. Later batches can neither sign up nor log in yet.
+# Earlier batches can, unless their FYP result is already uploaded (see the fyp_results table).
+CURRENT_BATCH = 2023
+
+
 def check_student_fields(data, zab_id, email):
     if not re.fullmatch(r"[0-9]{7}", zab_id):
         fail("A student ZAB ID is 7 digits (e.g. 2312420)")
@@ -38,16 +42,24 @@ def check_student_fields(data, zab_id, email):
     if not (batch.isdigit() and len(batch) == 4):
         fail("Batch must be a 4-digit year, for example 2023")
 
+    # 1. ZAB ID aur Batch ka match check hoga
     if zab_id[:2] != batch[2:]:
         fail(
-            "ZAB ID %s does not belong to batch %s "
-            "(a %s ID starts with %s)"
-            % (zab_id, batch, batch, batch[2:])
+            "ZAB ID %s does not belong to batch %s"
+            % (zab_id, batch)
+        )
+
+    # 2. Batches after the current one are not eligible yet
+    if int(batch) > CURRENT_BATCH:
+        fail(
+            "You are not eligible to sign up yet. Only the current batch (%d) "
+            "and earlier batches whose FYP result is not uploaded can sign up."
+            % CURRENT_BATCH,
+            403,
         )
 
 
 def check_signup_form(data, zab_id, email, full_name):
-    # Validate the signup form and stop at the first error.
     if not zab_id:
         fail("ZAB ID is required")
 
@@ -74,8 +86,6 @@ def check_signup_form(data, zab_id, email, full_name):
 # ------------------------------------------------------------
 
 def clean_list(items):
-    # Trim items, remove empty values and duplicates.
-    # Python and python count as the same item.
     result = []
     seen = set()
 
@@ -99,7 +109,6 @@ def check_list(items, name, max_items):
 
 
 def check_profile_form(data):
-    # Returns cleaned bio, domains, languages, skills and tools.
     bio = " ".join(data.bio.split())
 
     if len(bio) > 160:
@@ -126,7 +135,6 @@ MAX_PHOTO_BYTES = 2 * 1024 * 1024  # 2 MB
 
 
 def check_full_name(full_name):
-    # Return the name without extra spaces.
     full_name = " ".join(full_name.split())
 
     if not 2 <= len(full_name) <= 120:
@@ -136,7 +144,6 @@ def check_full_name(full_name):
 
 
 def check_photo(photo_bytes):
-    # Validate actual file bytes rather than trusting the filename.
     if len(photo_bytes) == 0:
         fail("The file is empty")
 

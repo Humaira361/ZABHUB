@@ -92,11 +92,6 @@ export default function Profile({ user, onLogout, onNavigate, onUpdated }) {
   return (
     <AppShell user={user} onLogout={onLogout} onNavigate={navigate} active="profile">
       <main className="page">
-        <button type="button" className="btn-back"
-                onClick={editing ? () => setEditing(false) : () => onNavigate("home")}>
-          <span aria-hidden="true">&larr;</span> Back
-        </button>
-
         {editing && p ? (
           <>
             <h1>Edit profile</h1>

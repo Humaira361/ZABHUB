@@ -3,10 +3,12 @@ import { api } from "../api";
 import { BATCHES, CAMPUSES } from "../constants";
 import PasswordInput from "../components/PasswordInput";
 
-export default function Signup({ onSignedUp, goLogin }) {
+export default function Signup({ onOtpSent, goLogin, savedForm }) {
+  // savedForm: the form is filled again when the user comes back from the OTP screen
   const [form, setForm] = useState({
     role: "student", program: "BSCS", zab_id: "", full_name: "", email: "",
-    campus: "Karachi", batch: BATCHES[0], password: "", confirm_password: "",
+    campus: "Karachi", batch: BATCHES.includes("2023") ? "2023" : BATCHES[0], password: "", confirm_password: "",
+    ...(savedForm || {}),
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -37,7 +39,9 @@ export default function Signup({ onSignedUp, goLogin }) {
 
     setLoading(true);
     try {
-      await api("/auth/signup", {
+      // The backend checks the form and e-mails a 6-digit code. The account is only
+      // created after the code is entered on the next screen.
+      const sent = await api("/auth/signup", {
         method: "POST",
         body: JSON.stringify({
           ...form,
@@ -47,7 +51,13 @@ export default function Signup({ onSignedUp, goLogin }) {
           batch: isStudent ? form.batch : null,   // only students have a batch
         }),
       });
-      onSignedUp(form.zab_id.trim(), form.campus);
+      onOtpSent({
+        email: sent.email || form.email.trim().toLowerCase(),
+        zab_id: form.zab_id.trim(),
+        campus: form.campus,
+        // passwords are not kept if the user comes back to edit the form
+        form: { ...form, password: "", confirm_password: "" },
+      });
     } catch (err) {
       setError(err.message);
       setLoading(false);
@@ -71,7 +81,10 @@ export default function Signup({ onSignedUp, goLogin }) {
         <div>
           <label htmlFor="email">E-mail</label>
           <input className="input" id="email" name="email" type="email" value={form.email} onChange={change}
-                 placeholder="your szabist email" required />
+                 placeholder="Your SZABIST e-mail" required />
+          <div className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>
+            A verification code will be sent to this e-mail.
+          </div>
         </div>
         <div>
           <label htmlFor="role">Role</label>
@@ -118,7 +131,9 @@ export default function Signup({ onSignedUp, goLogin }) {
       </div>
 
       {error && <div className="error">{error}</div>}
-      <button className="btn" type="submit" disabled={loading}>Create account</button>
+      <button className="btn" type="submit" disabled={loading}>
+        {loading ? "Sending code..." : "Send verification code"}
+      </button>
       <div className="switch-text">Already registered? <a href="#" onClick={(e) => { e.preventDefault(); goLogin(); }}>Login</a></div>
     </form>
   );
