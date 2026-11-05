@@ -16,7 +16,7 @@ const NAV = [
 
 export default function AppShell({ user, onLogout, onNavigate, active, children }) {
   const [open, setOpen] = useState(false);
-  const nav = useContext(NavContext);   // Back + ZabHub-name-goes-home, set up in App.jsx
+  const nav = useContext(NavContext);   // Back button, set up in App.jsx
   const items = NAV.filter((n) => !n.roles || n.roles.includes(user.role));
 
   // Esc closes the menu
@@ -34,8 +34,16 @@ export default function AppShell({ user, onLogout, onNavigate, active, children 
 
   return (
     <div>
+      {/* No Back inside the top bar: Back lives below it (see back-row) */}
       <TopBar user={user} onLogout={onLogout} onProfile={() => go("profile")} onMenu={() => setOpen(true)}
-              onHome={nav.home} onBack={nav.back} canBack={nav.canBack} />
+              onHome={() => go("home")} />
+
+      {/* Back button: same place on every screen, right under the burger icon */}
+      {nav.canBack && (
+        <div className="back-row">
+          <button type="button" className="btn-back" onClick={nav.back}>Back</button>
+        </div>
+      )}
 
       <div className={"drawer-shade" + (open ? " on" : "")} onClick={() => setOpen(false)} />
       <nav className={"drawer" + (open ? " on" : "")} aria-label="Main menu" aria-hidden={!open}>
