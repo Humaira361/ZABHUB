@@ -22,8 +22,7 @@ def check_password(password, confirm_password):
         fail("Password must contain at least one letter and one number")
 
 
-# The batch that is doing its FYP now. Later batches can neither sign up nor log in yet.
-# Earlier batches can, unless their FYP result is already uploaded (see the fyp_results table).
+
 CURRENT_BATCH = 2023
 
 
@@ -42,14 +41,12 @@ def check_student_fields(data, zab_id, email):
     if not (batch.isdigit() and len(batch) == 4):
         fail("Batch must be a 4-digit year, for example 2023")
 
-    # 1. ZAB ID aur Batch ka match check hoga
     if zab_id[:2] != batch[2:]:
         fail(
             "ZAB ID %s does not belong to batch %s"
             % (zab_id, batch)
         )
 
-    # 2. Batches after the current one are not eligible yet
     if int(batch) > CURRENT_BATCH:
         fail(
             "You are not eligible to sign up yet. Only the current batch (%d) "
@@ -79,11 +76,6 @@ def check_signup_form(data, zab_id, email, full_name):
 
     if data.role == "student":
         check_student_fields(data, zab_id, email)
-
-
-# ------------------------------------------------------------
-# Profile validation
-# ------------------------------------------------------------
 
 def clean_list(items):
     result = []
@@ -127,11 +119,7 @@ def check_profile_form(data):
     return bio, domains, languages, skills, tools
 
 
-# ------------------------------------------------------------
-# Profile photo validation
-# ------------------------------------------------------------
-
-MAX_PHOTO_BYTES = 2 * 1024 * 1024  # 2 MB
+MAX_PHOTO_BYTES = 2 * 1024 * 1024 
 
 
 def check_full_name(full_name):

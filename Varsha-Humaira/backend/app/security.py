@@ -1,27 +1,27 @@
 import os
 from datetime import datetime, timedelta, timezone
+from typing import NoReturn
 
 import bcrypt
 import jwt
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPBearer
 
-from app.db import get_connection   # db.py also loads the .env file
+from app.db import get_connection   
 
-SECRET_KEY = os.getenv("SECRET_KEY")
-if not SECRET_KEY:
+_secret = os.getenv("SECRET_KEY")
+if not _secret:
     raise RuntimeError("SECRET_KEY is missing in the .env file")
+SECRET_KEY: str = _secret     
 if len(SECRET_KEY.encode()) < 32:
     raise RuntimeError("SECRET_KEY must be at least 32 characters long")
 
 TOKEN_HOURS = 8
 
 
-def fail(message, code=400):
-    raise HTTPException(status_code=code, detail=message)
+def fail(message, code: int | None = 400) -> NoReturn:
+    raise HTTPException(status_code=code or 400, detail=message)
 
-
-# ---------------------------------------------------------------- password
 
 def hash_password(password):
     return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
@@ -33,10 +33,7 @@ def password_is_correct(password, saved_hash):
     return bcrypt.checkpw(password.encode(), saved_hash.encode())
 
 
-# ------------------------------------------------------------------- token
-
 def create_token(user_id, role):
-    # the pass we give after login: user id, role and an expiry time
     return jwt.encode(
         {"sub": str(user_id), "role": role,
          "exp": datetime.now(timezone.utc) + timedelta(hours=TOKEN_HOURS)},
@@ -46,7 +43,6 @@ def create_token(user_id, role):
 
 
 def read_token(token):
-    # gives back the user id inside the token, or stops with 401 if it is fake or old
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"],
                              options={"require": ["exp", "sub"]})
@@ -55,13 +51,11 @@ def read_token(token):
         fail("Invalid or expired token, please log in again", 401)
 
 
-# ------------------------------------------------------ who is logged in
 
-bearer = HTTPBearer(auto_error=False)    # we send our own 401 message
+bearer = HTTPBearer(auto_error=False)    
 
 
 def get_current_user(credentials=Depends(bearer)):
-    # every protected route uses this: reads the token and returns the user
     if credentials is None:
         fail("Please log in first", 401)
 
@@ -82,7 +76,6 @@ def get_current_user(credentials=Depends(bearer)):
 
 
 def require_role(*allowed_roles):
-    # for routes only some roles may open, like Depends(require_role("coordinator"))
     def check(user=Depends(get_current_user)):
         if user["role"] not in allowed_roles:
             fail("You are not allowed to do this", 403)

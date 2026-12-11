@@ -1,128 +1,10 @@
--- =====================================================================
---  ZABHUB + PROJEX : FINAL DATABASE SCHEMA (v3)  (student side + coordinator side)
---  FYP-I + FYP-II          PostgreSQL 15+ with the pgvector extension
---  Owner : ZabHub group    For : merge with the Projex (supervisor) schema
--- =====================================================================
---  HOW TO RUN (on an EMPTY database)
---    createdb fyp_platform
---    psql -d fyp_platform -f zabhub_schema_final.sql
---  pgvector is needed (Docker image pgvector/pgvector:pg16 has it).
---  To change something later, write a small ALTER file. Do not re-run this.
---
---  ROLES: student, supervisor, coordinator (no separate panel account;
---  panel members are supervisors that the coordinator puts on a defence).
---
---  GROUP RULES
---    - v2 changes: student e-mail must be bscsXXXXXXX / bsseXXXXXXX @szabist.pk with a
---      7-digit ZAB ID; roles change only through the coordinator hand-over (e-mail
---      confirmed by the new person); deleting a student account dissolves his open
---      group and notifies the partner; the 2-or-4 size rule also covers DELETE.
---    - A group has 2 STUDENTS (made through Partner Finder); 4 only after a merge, never 1 or 3. A student is in
---      only one group.
---    - A group of 4 exists only when the COORDINATOR APPROVES a merge of two
---      groups (the panel allowed 2 groups for one big project). Students send
---      a merge request, the coordinator decides:
---          SELECT request_group_merge(student_id, other_group_id, reason);
---          SELECT approve_group_merge(request_id, coordinator_id, note);
---          SELECT reject_group_merge(request_id, coordinator_id, note);
---      Group A keeps its id and group number. Group B gets status 'merged'
---      (groups.merged_into = A) and its students (and supervisor, if A has
---      none) move to A. Only groups that have no weekly work yet can merge.
---      Projex can give the merged group a new number: UPDATE groups SET group_code.
---    - The SUPERVISOR is also stored in group_members (member_role =
---      'supervisor') but only to supervise/guide. He is NOT a team member:
---      he is not counted in the students and never a partner.
---    - groups.status : open -> request_pending -> confirmed -> completed
---                      (dissolved = group broken up, merged = joined another group)
---      open            no supervisor request has been sent yet
---      request_pending a supervisor request is out, nobody can join
---      confirmed       supervisor accepted, group is locked, only the
---                      coordinator may change membership
---    - groups.id is only the INTERNAL key (never shown to students).
---      groups.group_code is the number students see (e.g. 512 = group 12 of
---      panel 5). It is NULL when the group is formed through Partner Finder
---      and stays NULL until PROJEX forms the panels and sets it:
---          UPDATE groups SET group_code = '512' WHERE id = ...;
---      ZabHub never creates or changes it, it only shows it
---      ("Not assigned yet" while NULL). Students get a notification when it is set.
---
---  SUPERVISOR REQUEST FLOW (section 10b, ready-made functions)
---    1. send_supervisor_request(group, student, idea1 title, idea1 text, idea2 title,
---       idea2 text, ARRAY[sup1, sup2, sup3])   group must be 'open'
---         -> groups.status becomes 'request_pending' (nobody can join, nobody is added)
---         -> choice 1 is 'holding' the request, 2 and 3 are 'waiting'
---         -> attempt 1 expires after 48 h, attempt 2 after 24 h
---         -> students and supervisor 1 get a notification
---    2. accept_supervisor_request(request, supervisor, idea_no, domain)
---         -> the supervisor joins the SAME group record (confirm_group_supervisor),
---            group becomes 'confirmed', the accepted idea becomes the group project
---    3. decline_supervisor_request(request, supervisor)
---         -> the request moves to the next choice; after the last choice it is REJECTED
---            (attempt 1: group is 'open' again and may send attempt 2) or
---            OPEN_POOL (attempt 2: group is 'open', the coordinator places it)
---    4. expire_supervisor_requests()  -> run every few minutes by a scheduled job
---    5. If a student leaves while the request is out, the group goes back to 'open'
---       and the request becomes CANCELLED automatically.
---    - After the final defence: UPDATE groups SET status = 'completed'.
---      A trigger copies the project into archive_projects (unpublished).
---    - Supervisor creates weekly work: INSERT INTO weekly_tasks (supervisor
---      must be the group's supervisor, checked by a trigger).
---    - Supervisor verifies evidence / logs by UPDATE on evidence_submissions,
---      targets and weekly_logs (reviewed_by, verified_by, confirmed_by).
---    - Projex tables point to users(id) and groups(id).
---
---  v4: supervisor sign-up follows the coordinator's list (see SIGN-UP RULE). Department is
---      checked (BSCS or BSSE) and the name and department are copied from the list.
---  v3: no refresh_tokens / audit_logs / user_activity tables (not needed).
---      Notifications are created by the database itself (triggers in section 10c).
---
---  WEEKLY TASK AND WEEKLY LOG
---    - The supervisor gives the group a weekly task. The two students decide
---      between themselves who does which part (task_assignments.part_description)
---      and write comments (task_comments), so the coordinator can see who did what.
---    - Only the group's supervisor can mark a weekly task as done
---      (weekly_tasks.completed_by / completed_at, checked by a trigger).
---    - The weekly log follows the coordinator's layout and is built BY ITSELF:
---        one line per weekly task, with its date (the day the supervisor marked it
---        done, or the due date while it is open), and under each line what every
---        member did, with his comments.
---      It is refreshed automatically when a task is given, a part is assigned or
---      changed, a comment is written, or the supervisor marks the task done.
---      Once the supervisor confirms the log it is locked.
---      generate_weekly_logs_for_week(week_start) can also be run once a week
---      (scheduled job) so every confirmed group gets its log, even in a week
---      without a task. View v_weekly_log_detail shows it to the coordinator.
---
---  SIGN-UP RULE  (no e-mail verification code)
---    STUDENTS are NOT imported. A student signs up with his own official ZAB
---    e-mail, which looks like  bscs2312420@szabist.pk  (program + ZAB ID).
---    The domain must be in student_email_domains and the part before @ must
---    end with the ZAB ID typed by the student. ZAB ID, program, batch and
---    campus are typed by the student.
---    SUPERVISORS (panel members are supervisors) and the COORDINATOR are loaded by
---    the coordinator into valid_zab_ids: ZAB ID (staff ID), full name, e-mail, role,
---    department (BSCS or BSSE, in the column program) and campus.
---    Their sign-up works only if ZAB ID + campus + e-mail match an unregistered
---    row; the ROLE comes from that row, and the FULL NAME and DEPARTMENT are copied
---    from that row (what the person types for them is ignored). valid_zab_ids.is_registered becomes TRUE
---    when the account is created (a trigger does this) and FALSE again if it is deleted.
---    There is NO forgot-password / reset-password feature.
---
---  GROUP SIZE: a group has exactly 2 students or (after a coordinator-approved
---    merge) exactly 4. 1 or 3 is never allowed (checked by a trigger).
--- =====================================================================
-
 BEGIN;
 
-CREATE EXTENSION IF NOT EXISTS vector;   -- embeddings (Sentence-BERT)
+CREATE EXTENSION IF NOT EXISTS vector;   
 
--- =====================================================================
--- 0. HELPER FUNCTIONS
--- =====================================================================
 CREATE FUNCTION set_updated_at() RETURNS trigger AS $$
 BEGIN NEW.updated_at := now(); RETURN NEW; END $$ LANGUAGE plpgsql;
 
--- Coordinator-only columns:  require_role('<column>', '<role>')
 CREATE FUNCTION require_role() RETURNS trigger AS $$
 DECLARE uid text;
 BEGIN
@@ -133,55 +15,46 @@ BEGIN
   RETURN NEW;
 END $$ LANGUAGE plpgsql;
 
--- =====================================================================
--- 1. SHARED CORE (login / sign-up, groups, notifications)
--- =====================================================================
 
--- 1.1 Campuses allowed in login / sign-up
 CREATE TABLE campuses (name VARCHAR(50) PRIMARY KEY);
 INSERT INTO campuses (name) VALUES ('Karachi'), ('Hyderabad'), ('Gharo');
 
--- 1.2 Staff list loaded by the coordinator (CSV): supervisors (panel members too)
---     and coordinators. Their signup is allowed only for rows present here and the
---     ROLE comes from this table. Students are NOT in this table (see 1.2b).
 CREATE TABLE valid_zab_ids (
     zab_id        VARCHAR(20)  PRIMARY KEY,
     full_name     VARCHAR(120) NOT NULL,
-    email         VARCHAR(255) NOT NULL,            -- official e-mail
+    email         VARCHAR(255) NOT NULL,         
     role          VARCHAR(20)  NOT NULL
                   CHECK (role IN ('supervisor','coordinator')),
-    program       VARCHAR(50),                      -- department of a supervisor: BSCS or BSSE
+    program       VARCHAR(50),                  
     batch         VARCHAR(20),
     campus        VARCHAR(50)  NOT NULL DEFAULT 'Karachi' REFERENCES campuses(name),
-    is_registered BOOLEAN      NOT NULL DEFAULT FALSE,   -- TRUE once the account is created
+    is_registered BOOLEAN      NOT NULL DEFAULT FALSE, 
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
     CONSTRAINT chk_supervisor_department CHECK (role <> 'supervisor' OR coalesce(program, '') IN ('BSCS','BSSE'))
 );
 CREATE UNIQUE INDEX uq_valid_zab_email ON valid_zab_ids (lower(email));
 
--- 1.2b Students sign up themselves with an official ZAB e-mail like bscs2312420@szabist.pk.
---      Only these domains are accepted; the part before @ must end with the student's ZAB ID.
+
 CREATE TABLE student_email_domains (
-    domain  VARCHAR(100) PRIMARY KEY            -- lower case, e.g. 'szabist.pk'
+    domain  VARCHAR(100) PRIMARY KEY            
 );
 INSERT INTO student_email_domains(domain) VALUES ('szabist.pk');
 
--- 1.3 Accounts. Passwords only as a hash (bcrypt/argon2).
 CREATE TABLE users (
     id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    zab_id              VARCHAR(20)  NOT NULL UNIQUE,    -- staff: must exist in valid_zab_ids; students: typed by the student
+    zab_id              VARCHAR(20)  NOT NULL UNIQUE,   
     email               VARCHAR(255) NOT NULL,
     full_name           VARCHAR(120) NOT NULL,
-    campus              VARCHAR(50)  NOT NULL REFERENCES campuses(name),   -- login = ZAB ID + campus + password
-    program             VARCHAR(50),                    -- staff: copied from valid_zab_ids; student: typed
-    batch               VARCHAR(20),                    -- staff: copied from valid_zab_ids; student: typed
+    campus              VARCHAR(50)  NOT NULL REFERENCES campuses(name),  
+    program             VARCHAR(50),                  
+    batch               VARCHAR(20),                 
     photo_path          VARCHAR(500),
     password_hash       VARCHAR(255) NOT NULL,
     role                VARCHAR(20)  NOT NULL
                         CHECK (role IN ('student','supervisor','coordinator')),
     is_active           BOOLEAN      NOT NULL DEFAULT TRUE,
     failed_login_count  INT          NOT NULL DEFAULT 0,
-    locked_until        TIMESTAMPTZ,                    -- brute-force lockout
+    locked_until        TIMESTAMPTZ,                  
     last_login_at       TIMESTAMPTZ,
     created_at          TIMESTAMPTZ  NOT NULL DEFAULT now(),
     updated_at          TIMESTAMPTZ  NOT NULL DEFAULT now()
@@ -190,7 +63,7 @@ CREATE INDEX idx_users_role ON users(role);
 CREATE UNIQUE INDEX uq_users_email ON users (lower(email));
 CREATE TRIGGER trg_users_upd BEFORE UPDATE ON users FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
--- Sign-up rules. Student: ZAB e-mail domain. Supervisor / coordinator: must match the coordinator's list.
+
 CREATE FUNCTION check_user_matches_registry() RETURNS trigger AS $$
 DECLARE v valid_zab_ids%ROWTYPE; dom text; loc text;
 BEGIN

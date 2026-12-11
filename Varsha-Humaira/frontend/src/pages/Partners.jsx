@@ -12,13 +12,23 @@ export default function Partners({ user, onLogout, onNavigate, onOpen }) {
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
   const [domain, setDomain] = useState("");
-  const [sent, setSent] = useState(getSentIds(user));
+  const [language, setLanguage] = useState("");   
+  const [skill, setSkill] = useState("");
+  const [sent, setSent] = useState([]);      
   const [busy, setBusy] = useState("");
-  const [domains, setDomains] = useState([]);     // the filter list, from the database (like the set-up dropdowns)
+  const [domains, setDomains] = useState([]);    
+  const [languages, setLanguages] = useState([]);
+  const [skills, setSkills] = useState([]);
 
   useEffect(() => {
+    getSentIds().then(setSent);
     listPartners(user).then(setList).catch((e) => setError(e.message));
-    getOptions().then((all) => setDomains(all.filter((o) => o.category === "domain").map((o) => o.label)));
+    getOptions().then((all) => {
+      const labels = (cat) => all.filter((o) => o.category === cat).map((o) => o.label);
+      setDomains(labels("domain"));
+      setLanguages(labels("language"));
+      setSkills(labels("skill"));
+    });
   }, []);
 
   async function send(s) {
@@ -26,7 +36,7 @@ export default function Partners({ user, onLogout, onNavigate, onOpen }) {
     setError("");
     try {
       await sendRequest(user, s);
-      setSent(getSentIds(user));
+      setSent((ids) => [...ids, s.zab_id]);
     } catch (e) {
       setError(e.message);
     }
@@ -36,13 +46,19 @@ export default function Partners({ user, onLogout, onNavigate, onOpen }) {
   const shown = useMemo(() => {
     if (!list) return [];
     const t = q.trim().toLowerCase();
+    const has = (arr, v) => (arr || []).some((x) => String(x).toLowerCase() === v.toLowerCase());
     return list.filter((s) => {
-      if (domain && !s.domains.includes(domain)) return false;
+      if (domain && !has(s.domains, domain)) return false;
+      if (language && !has(s.languages, language)) return false;
+      if (skill && !has(s.skills, skill)) return false;
       if (!t) return true;
       const hay = [s.full_name, s.zab_id, s.bio, ...s.domains, ...(s.languages || []), ...s.skills, ...s.tools].join(" ").toLowerCase();
       return hay.includes(t);
     });
-  }, [list, q, domain]);
+  }, [list, q, domain, language, skill]);
+
+  const filtering = !!(q.trim() || domain || language || skill);
+  function clearFilters() { setQ(""); setDomain(""); setLanguage(""); setSkill(""); }
 
   return (
     <AppShell user={user} onLogout={onLogout} onNavigate={onNavigate} active="partners">
@@ -57,6 +73,15 @@ export default function Partners({ user, onLogout, onNavigate, onOpen }) {
             <option value="">All domains</option>
             {domains.map((d) => <option key={d}>{d}</option>)}
           </select>
+          <select className="input" value={language} onChange={(e) => setLanguage(e.target.value)} aria-label="Filter by programming language">
+            <option value="">All programming languages</option>
+            {languages.map((d) => <option key={d}>{d}</option>)}
+          </select>
+          <select className="input" value={skill} onChange={(e) => setSkill(e.target.value)} aria-label="Filter by skill">
+            <option value="">All skills</option>
+            {skills.map((d) => <option key={d}>{d}</option>)}
+          </select>
+          {filtering && <button type="button" className="btn-back search-clear" onClick={clearFilters}>Clear</button>}
         </div>
 
         {error && <div className="error">{error}</div>}
@@ -69,12 +94,14 @@ export default function Partners({ user, onLogout, onNavigate, onOpen }) {
               <div className="empty">
                 {list.length === 0
                   ? "No other student has completed a profile yet."
-                  : "No student matches your search. Try a different word or clear the domain filter."}
+                  : "No student matches your search. Try a different word or clear the filters."}
               </div>
             ) : (
               <div className="sheet">
+                <div className="dir-head"><span>Student</span><span>Request</span></div>
                 {shown.map((s) => {
                   const done = sent.includes(s.zab_id);
+                  const taken = s.in_group === true;   
                   return (
                     <div key={s.zab_id} className="dir-row">
                       <button type="button" className="dir-who" onClick={() => onOpen(s)} title="View profile">
@@ -84,9 +111,10 @@ export default function Partners({ user, onLogout, onNavigate, onOpen }) {
                           <span className="muted">{[s.program, s.batch && `Batch ${s.batch}`, s.campus].filter(Boolean).join(" · ")}</span>
                         </span>
                       </button>
-                      <button type="button" className="btn-navy dir-btn" disabled={done || busy === s.zab_id}
+                      <button type="button" className="btn-navy dir-btn" disabled={taken || done || busy === s.zab_id}
+                              title={taken ? "This student is already in a group" : undefined}
                               onClick={() => send(s)}>
-                        {done ? "Request sent" : busy === s.zab_id ? "Sending..." : "Send request"}
+                        {taken ? "Already in a group" : done ? "Request sent" : busy === s.zab_id ? "Sending..." : "Send request"}
                       </button>
                     </div>
                   );

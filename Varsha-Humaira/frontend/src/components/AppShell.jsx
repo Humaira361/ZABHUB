@@ -2,13 +2,12 @@ import { useContext, useEffect, useState } from "react";
 import TopBar from "./TopBar";
 import { NavContext } from "../NavContext";
 
-// Every logged-in page (dashboard, find partner, profile...) sits inside this:
-// TopBar on top (with the hamburger), the menu opens as a drawer on the left, the page below.
-// "soon: true" items are the features that come later. They are already in the
-// menu so the dashboard looks final; they switch on when the feature is built.
+
 const NAV = [
   { key: "home", label: "Dashboard" },
   { key: "partners", label: "Find partner", roles: ["student"] },
+  { key: "group", label: "Your group", roles: ["student"] },
+  { key: "supervisors", label: "Find supervisor", roles: ["student"] },
   { key: "overlap", label: "Idea overlap check", roles: ["student"], soon: true },
   { key: "archive", label: "Project archive", soon: true },
   { key: "profile", label: "My profile" },

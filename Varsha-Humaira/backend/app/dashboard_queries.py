@@ -25,6 +25,32 @@ def get_request_counts(cur, user_id):
     return {"incoming": row[0], "sent": row[1]}
 
 
+def get_incoming_requests(cur, user_id):
+    # waiting partner requests sent TO this student (he can accept or decline them)
+    cur.execute(
+        """SELECT r.id, u.full_name, u.zab_id, u.program, u.batch, u.campus, r.message, r.created_at
+           FROM partner_requests r JOIN users u ON u.id = r.from_user_id
+           WHERE r.to_user_id = %s AND r.status = 'pending' AND r.group_id IS NULL
+           ORDER BY r.created_at DESC""",
+        (user_id,),
+    )
+    columns = ["id", "full_name", "zab_id", "program", "batch", "campus", "message", "created_at"]
+    return [dict(zip(columns, row)) for row in cur.fetchall()]
+
+
+def get_sent_requests(cur, user_id):
+    # waiting partner requests this student sent (he can cancel them)
+    cur.execute(
+        """SELECT r.id, u.full_name, u.zab_id, u.program, u.batch, u.campus, r.created_at
+           FROM partner_requests r JOIN users u ON u.id = r.to_user_id
+           WHERE r.from_user_id = %s AND r.status = 'pending' AND r.group_id IS NULL
+           ORDER BY r.created_at DESC""",
+        (user_id,),
+    )
+    columns = ["id", "full_name", "zab_id", "program", "batch", "campus", "created_at"]
+    return [dict(zip(columns, row)) for row in cur.fetchall()]
+
+
 def get_upcoming_deadlines(cur, batch, campus, how_many):
     # a deadline with no batch (or no campus) is for everybody
     cur.execute(
@@ -38,15 +64,24 @@ def get_upcoming_deadlines(cur, batch, campus, how_many):
     return [dict(zip(["id", "title", "due_at"], row)) for row in cur.fetchall()]
 
 
+ANSWERED_REQUEST_NOTE = """
+    AND NOT (n.type = 'partner_request_received' AND NOT EXISTS (
+        SELECT 1 FROM partner_requests r WHERE r.id = n.entity_id AND r.status = 'pending'))"""
+
+
 def count_unread_notifications(cur, user_id):
-    cur.execute("SELECT count(*) FROM notifications WHERE user_id = %s AND NOT is_read", (user_id,))
+    cur.execute(
+        "SELECT count(*) FROM notifications n WHERE n.user_id = %s AND NOT n.is_read" + ANSWERED_REQUEST_NOTE,
+        (user_id,),
+    )
     return cur.fetchone()[0]
 
 
 def get_latest_notifications(cur, user_id, how_many):
     cur.execute(
-        """SELECT id, title, message, link, is_read, created_at FROM notifications
-           WHERE user_id = %s ORDER BY created_at DESC LIMIT %s""",
+        """SELECT n.id, n.title, n.message, n.link, n.is_read, n.created_at FROM notifications n
+           WHERE n.user_id = %s""" + ANSWERED_REQUEST_NOTE + """
+           ORDER BY n.created_at DESC LIMIT %s""",
         (user_id, how_many),
     )
     columns = ["id", "title", "message", "link", "is_read", "created_at"]

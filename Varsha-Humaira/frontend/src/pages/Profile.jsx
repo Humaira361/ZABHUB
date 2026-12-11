@@ -26,13 +26,12 @@ export default function Profile({ user, onLogout, onNavigate, onUpdated }) {
   const [editing, setEditing] = useState(false);
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
-  const [ver, setVer] = useState(0);              // changes after a new photo, so the browser reloads the picture
+  const [ver, setVer] = useState(0);             
   const [photoBusy, setPhotoBusy] = useState(false);
 
   const load = () => getProfile(user).then(setP).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
 
-  // errors are thrown on purpose: the form shows them next to the Save button
   async function save(body) {
     await saveProfile(user, body);
     await load();
@@ -83,7 +82,6 @@ export default function Profile({ user, onLogout, onNavigate, onUpdated }) {
 
   const photo = p && p.photo ? (p.photo.startsWith("data:") ? p.photo : p.photo + (p.photo.includes("?") ? "&" : "?") + "v=" + ver) : "";
 
-  // clicking "My profile" in the sidebar / avatar while editing returns to the profile view
   function navigate(key) {
     if (key === "profile") return setEditing(false);
     onNavigate(key);
@@ -111,7 +109,6 @@ export default function Profile({ user, onLogout, onNavigate, onUpdated }) {
             {toast && <div className="success">{toast}</div>}
             {error && <div className="error">{error}</div>}
 
-            {/* the details show instantly (they come from the login), the expertise fills in when loaded */}
             <div className="sheet">
               <PersonDetails user={user} photo={photo} busy={photoBusy}
                              onPhotoPick={p ? changePhoto : undefined} onPhotoRemove={dropPhoto} />

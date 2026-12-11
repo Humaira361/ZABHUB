@@ -34,8 +34,6 @@ h1 {
   color: var(--navy);
 }
 
-/* ---------- login / sign-up ---------- */
-
 .banner {
   background: linear-gradient(135deg, var(--blue), var(--blue2));
   height: 310px;
@@ -143,7 +141,6 @@ label {
   box-shadow: 0 0 0 2px rgba(12, 77, 161, 0.15);
 }
 
-/* password box with the eye button inside */
 .password-box {
   position: relative;
 }
@@ -243,7 +240,6 @@ label {
   text-decoration: underline;
 }
 
-/* ---------- top bar (home, profile, set-up) ---------- */
 
 .home-top {
   display: flex;
@@ -319,7 +315,6 @@ label {
   color: var(--navy);
 }
 
-/* ---------- page layout (home, profile, edit, set-up) ---------- */
 
 .page {
   max-width: 760px;
@@ -382,7 +377,6 @@ label {
   background: #0A2550;
 }
 
-/* welcome box on the first-time set-up page */
 .welcome {
   margin-bottom: 18px;
 }
@@ -395,7 +389,6 @@ label {
   margin: 0;
 }
 
-/* every white box on these pages looks the same */
 .panel,
 .sheet {
   background: #fff;
@@ -443,7 +436,6 @@ label {
   color: var(--muted);
 }
 
-/* sections inside a .sheet (profile view + edit form) */
 .sec {
   padding: 18px 22px;
   border-bottom: 1px solid var(--line);
@@ -491,7 +483,6 @@ label {
   margin-top: 4px;
 }
 
-/* chips */
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -533,7 +524,6 @@ label {
   background: #BFD0EC;
 }
 
-/* edit form */
 .person {
   display: flex;
   gap: 20px;
@@ -635,7 +625,6 @@ textarea.input {
   font-size: 14.5px;
 }
 
-/* small screens */
 @media (max-width: 560px) {
   .grid {
     grid-template-columns: 1fr;
@@ -659,11 +648,6 @@ textarea.input {
   }
 }
 
-/* =====================================================================
-   PASE AT THE END OF style.css : sidebar layout, dashboard, find partner
-   ===================================================================== */
-
-/* ---------- sidebar layout ---------- */
 .shell {
   display: flex;
   align-items: flex-start;
@@ -742,7 +726,6 @@ textarea.input {
   margin: 0;
 }
 
-/* ---------- dashboard ---------- */
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -791,7 +774,6 @@ textarea.input {
   padding: 8px 0 14px;
 }
 
-/* ---------- find partner ---------- */
 .search-bar {
   display: flex;
   gap: 10px;
@@ -912,7 +894,6 @@ textarea.input {
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 }
 
-/* ---------- small screens: sidebar becomes a scrolling bar on top ---------- */
 @media (max-width: 800px) {
   .shell {
     flex-direction: column;
@@ -954,7 +935,6 @@ textarea.input {
   }
 }
 
-/* ---------- profile photo (avatar with the small camera button) ---------- */
 .avatar-wrap {
   position: relative;
   flex: none;
@@ -1015,7 +995,6 @@ textarea.input {
 }
 
 
-/* ---------- photo opened big (click on the profile picture) ---------- */
 .zoomable {
   cursor: zoom-in;
 }
@@ -1076,7 +1055,6 @@ textarea.input {
 }
 
 
-/* ---------- find partner: one row per student ---------- */
 .dir-row {
   display: flex;
   align-items: center;
@@ -1137,7 +1115,6 @@ textarea.input {
 }
 
 
-/* ---------- menu: hamburger in the top bar + drawer on the left ---------- */
 .top-left {
   display: flex;
   align-items: center;
@@ -1234,7 +1211,6 @@ textarea.input {
   overflow-y: auto;
 }
 
-/* keep the menu items stacked on small screens too */
 .drawer .nav-item {
   width: 100%;
   border-left: 3px solid transparent;
@@ -1246,12 +1222,10 @@ textarea.input {
   border-bottom-color: transparent;
 }
 
-/* no sidebar column any more: the page is centred */
 .content .page {
   margin: 0 auto;
 }
 
-/* ---------- white "Back" button ---------- */
 .btn-back {
   display: inline-flex;
   align-items: center;
@@ -1285,29 +1259,20 @@ textarea.input {
 .toggle-row b { color: var(--navy); font-size: 14.5px; }
 .toggle-row small { color: var(--muted); font-size: 12.5px; margin-top: 2px; font-weight: 400; }
 
-/* Find Partner visibility checkbox */
 .tog { display: flex; gap: 12px; align-items: flex-start; margin: 0; font-weight: 400; cursor: pointer; }
 .tog input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--navy); flex: none; }
 .tog b { display: block; color: var(--navy); }
 .tog small { display: block; color: var(--muted); font-size: 12.5px; }
 
-/* =====================================================================
-   NEW DASHBOARD + BACK BUTTON
-   In style.css: delete the old section that starts with
-   "PASTE AT THE END OF style.css : new dashboard (Home.jsx)" (to the end of the file)
-   and paste this whole file there instead.
-   ===================================================================== */
 
 .page.dx {
   max-width: 1040px;
 }
 
-/* ---------- Back button (one place: under the top bar, below the burger) ---------- */
 .back-row {
   padding: 24px 20px 0;
 }
 
-/* white button with a yellow outline, matches the yellow lines on the cards */
 .btn-back {
   display: inline-flex;
   align-items: center;
@@ -1329,7 +1294,6 @@ textarea.input {
   border-color: var(--accent-d);
 }
 
-/* ---------- hero ---------- */
 .dx-hero {
   display: flex;
   justify-content: space-between;
@@ -1387,7 +1351,6 @@ textarea.input {
   background: var(--accent-d);
 }
 
-/* ---------- one board: status row + content ---------- */
 .dx-card {
   background: #fff;
   border: 1px solid #B9C9E3;
@@ -1500,7 +1463,6 @@ textarea.input {
   color: var(--muted);
 }
 
-/* notifications */
 .dx-note {
   display: flex;
   gap: 12px;
@@ -1530,7 +1492,6 @@ textarea.input {
   color: var(--muted);
 }
 
-/* deadlines */
 .dx-deadline {
   display: flex;
   align-items: center;
@@ -1566,14 +1527,12 @@ textarea.input {
   color: var(--ink);
 }
 
-/* find a supervisor */
 .dx-cta-sm {
   height: 38px;
   margin-top: 10px;
   font-size: 14px;
 }
 
-/* ---------- small screens ---------- */
 @media (max-width: 860px) {
   .dx-main {
     grid-template-columns: 1fr;
@@ -1611,3 +1570,9 @@ textarea.input {
     font-size: 23px;
   }
 }
+
+.dx-req { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 0; }
+.dx-req + .dx-req { border-top: 1px solid #e3e8f0; }
+.dx-req-who b { display: block; }
+.dx-req-who p { margin: 2px 0 0; font-size: 13px; color: #5b6676; }
+.dx-req-btns { display: flex; gap: 8px; }

@@ -4,11 +4,6 @@ function initials(name = "") {
   return name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
 }
 
-// Header for every logged-in screen: [hamburger] logo + name on the left,
-// avatar (opens My profile) + Logout on the right.
-// onMenu and onHome are given by AppShell; pages without them (the set-up page) simply
-// have no hamburger and a ZabHub name that is not clickable.
-// There is no Back button in here any more: Back lives in AppShell, under the top bar.
 export default function TopBar({ user, onLogout, onProfile, onMenu, onHome }) {
   const who = (
     <>

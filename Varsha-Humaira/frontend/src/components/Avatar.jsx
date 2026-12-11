@@ -3,9 +3,7 @@ import { useEffect, useState } from "react";
 const initials = (name) =>
   (name || "?").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
 
-// A round avatar: the photo when there is one, otherwise the initials.
-// className decides the size/colour ("avatar", "av-lg", "av" ...).
-// zoom: clicking the photo opens it big (like LinkedIn); Esc, X or a click outside closes it.
+
 export default function Avatar({ name, src, className = "avatar", zoom = false }) {
   const [bad, setBad] = useState(false);
   const [open, setOpen] = useState(false);

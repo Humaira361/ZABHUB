@@ -1,6 +1,3 @@
-/* Clickable ZabHub name + Back buttons. Loaded by App.jsx, after the colours in style.css */
-
-/* logged-in top bar: ZabHub logo + name is a button that opens the dashboard */
 button.brand.brand-btn {
   margin: 0;
   padding: 4px 10px 4px 0;
@@ -56,32 +53,28 @@ button.brand.brand-btn:focus-visible {
     padding: 0 12px;
   }
   .top-back-text {
-    display: none;   /* only the arrow on small screens */
+    display: none;  
   }
 }
 
-/* login / sign-up / OTP banner: logo + ZABHUB is only a heading, not a link */
 .banner-home {
   display: block;
   color: inherit;
   cursor: default;
 }
 
-/* login / sign-up / OTP banner: Back sits on the left of the top links */
 .top-links a.banner-back {
   margin-right: auto;
   opacity: 1;
   font-weight: 600;
 }
 
-/* login / sign-up / OTP banner: Back is greyed out when there is no earlier screen */
 .top-links a.banner-back[aria-disabled="true"] {
   opacity: 0.4;
   pointer-events: none;
   cursor: default;
 }
 
-/* SZABIST logo: big, with a 1px white ring */
 .banner .banner-text .logo-ring {
   display: block;
   width: 170px;
@@ -130,8 +123,6 @@ div.banner {
   }
 }
 
-/* whole site: Times New Roman with straight (lining) numbers. Georgia, used before, has
-   old-style numbers that sit up and down, which is why digits looked uneven. */
 html body {
   font-family: "Times New Roman", Times, serif;
   font-variant-numeric: lining-nums;

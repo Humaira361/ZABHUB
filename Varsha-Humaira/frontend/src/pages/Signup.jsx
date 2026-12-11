@@ -4,7 +4,7 @@ import { BATCHES, CAMPUSES } from "../constants";
 import PasswordInput from "../components/PasswordInput";
 
 export default function Signup({ onOtpSent, goLogin, savedForm }) {
-  // savedForm: the form is filled again when the user comes back from the OTP screen
+
   const [form, setForm] = useState({
     role: "student", program: "BSCS", zab_id: "", full_name: "", email: "",
     campus: "Karachi", batch: BATCHES.includes("2023") ? "2023" : BATCHES[0], password: "", confirm_password: "",
@@ -15,7 +15,6 @@ export default function Signup({ onOtpSent, goLogin, savedForm }) {
 
   const isStudent = form.role === "student";
 
-  // one handler for every field: it uses the field's "name" attribute
   function change(e) {
     setError("");
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -39,8 +38,6 @@ export default function Signup({ onOtpSent, goLogin, savedForm }) {
 
     setLoading(true);
     try {
-      // The backend checks the form and e-mails a 6-digit code. The account is only
-      // created after the code is entered on the next screen.
       const sent = await api("/auth/signup", {
         method: "POST",
         body: JSON.stringify({
@@ -48,14 +45,13 @@ export default function Signup({ onOtpSent, goLogin, savedForm }) {
           zab_id: form.zab_id.trim(),
           full_name: form.full_name.trim(),
           email: form.email.trim(),
-          batch: isStudent ? form.batch : null,   // only students have a batch
+          batch: isStudent ? form.batch : null,   
         }),
       });
       onOtpSent({
         email: sent.email || form.email.trim().toLowerCase(),
         zab_id: form.zab_id.trim(),
         campus: form.campus,
-        // passwords are not kept if the user comes back to edit the form
         form: { ...form, password: "", confirm_password: "" },
       });
     } catch (err) {
@@ -108,7 +104,6 @@ export default function Signup({ onOtpSent, goLogin, savedForm }) {
           </select>
         </div>
 
-        {/* only students have a batch */}
         {isStudent && (
           <div>
             <label htmlFor="batch">Batch</label>

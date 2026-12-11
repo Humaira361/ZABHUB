@@ -21,7 +21,6 @@ export const OPTIONS = [
   { category: "domain", label: "Embedded Systems" },
   { category: "domain", label: "DevOps" },
 
-  // PROGRAMMING LANGUAGES
   { category: "language", label: "Python" },
   { category: "language", label: "Java" },
   { category: "language", label: "JavaScript" },
@@ -39,7 +38,6 @@ export const OPTIONS = [
   { category: "language", label: "R" },
   { category: "language", label: "MATLAB" },
 
-  // GENERAL SKILLS
   { category: "skill", label: "HTML / CSS" },
   { category: "skill", label: "Data Analysis" },
   { category: "skill", label: "Machine Learning" },
@@ -57,7 +55,6 @@ export const OPTIONS = [
   { category: "skill", label: "Leadership" },
   { category: "skill", label: "Requirements Analysis" },
 
-  // TECHNOLOGIES AND TOOLS
   { category: "tool", label: "React" },
   { category: "tool", label: "Node.js" },
   { category: "tool", label: "Flutter" },
@@ -90,10 +87,6 @@ export const AVAILABILITY = [
   "Flexible",
 ];
 
-// --------------------------------------------------
-// MOCK PROFILE HELPERS
-// --------------------------------------------------
-
 const key = (zab) => `zabhub_mock_profile_${zab}`;
 
 function read(zab) {
@@ -108,7 +101,7 @@ function write(zab, data) {
   try {
     localStorage.setItem(key(zab), JSON.stringify(data));
   } catch {
-    // Ignore browser storage errors.
+   
   }
 }
 
@@ -128,10 +121,6 @@ export function applyProfile(user) {
   };
 }
 
-// --------------------------------------------------
-// EXPERTISE OPTIONS
-// --------------------------------------------------
-
 export async function getOptions() {
   if (USE_MOCK) {
     return OPTIONS;
@@ -140,8 +129,6 @@ export async function getOptions() {
   try {
     const res = await api("/profile/options");
 
-    // Keep backend options where available.
-    // Use local options for categories not yet returned by the backend.
     const categories = ["domain", "language", "skill", "tool"];
     const allOptions = [];
 
@@ -178,9 +165,6 @@ export async function getOptions() {
   }
 }
 
-// --------------------------------------------------
-// PROFILE NORMALIZATION HELPERS
-// --------------------------------------------------
 
 function names(list) {
   if (typeof list === "string") {
@@ -252,7 +236,6 @@ export function photoUrl(value) {
   return API + (value.startsWith("/") ? "" : "/") + value;
 }
 
-// Converts backend profile responses into a consistent format.
 export function normalizeProfile(data) {
   data = data || {};
 
@@ -300,12 +283,10 @@ export function normalizeProfile(data) {
 
     skills: pick(/skills?/, /skill/),
 
-    // Do not include programming languages in the tools fallback.
     tools: pick(/tools?|technologies|frameworks?/, /tool/),
   };
 }
 
-// True when the student has saved any profile expertise.
 export function hasExpertise(profile) {
   return !!(
     profile &&
@@ -318,10 +299,6 @@ export function hasExpertise(profile) {
     )
   );
 }
-
-// --------------------------------------------------
-// GET AND SAVE PROFILE
-// --------------------------------------------------
 
 export async function getProfile(user) {
   if (!USE_MOCK) {
@@ -364,10 +341,6 @@ export async function saveProfile(user, body) {
     profile_completed: true,
   });
 }
-
-// --------------------------------------------------
-// PROFILE PHOTO
-// --------------------------------------------------
 
 const PHOTO_FIELD = "file";
 

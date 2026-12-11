@@ -1,16 +1,9 @@
-// Find Partner calls, in ONE place (same idea as profileApi.js).
-//
-// Profiles are REAL (they come from the database). Only "send request" is local for now,
-// because that backend is not written yet: sent requests are remembered in this browser.
-// When the backend is ready, only sendRequest() / getSentIds() below have to change.
 import { api } from "./api";
 import { normalizeProfile } from "./profileApi";
 
-// 👇 the ONE place to change if your backend uses another path
-const LIST_PATH = "/profile/students";          // GET -> list of student profiles
-const ONE_PATH = (id) => `/profile/students/${id}`;   // GET -> one student profile (optional)
+const LIST_PATH = "/profile/students";      
+const ONE_PATH = (id) => `/profile/students/${id}`;  
 
-// Turns whatever the backend sends into one fixed shape for the screens.
 function shape(d) {
   const p = normalizeProfile(d);
   const u = d.user || {};
@@ -37,9 +30,6 @@ export async function listPartners(me) {
     .filter((s) => s.role === "student" && s.visible && s.zab_id !== String(me.zab_id));
 }
 
-// The list already has everything. This only tries to get fresher data, and it can NEVER
-// make the profile blank: an answer that is not a real student card is ignored, and empty
-// values never overwrite what the list already knows.
 export async function getPartner(summary) {
   try {
     const res = await api(ONE_PATH(summary.id));
@@ -56,17 +46,15 @@ export async function getPartner(summary) {
   }
 }
 
-/* ---------- requests (local for now) ---------- */
-const key = (me) => `zabhub_sent_requests_${me.zab_id}`;
-
-export function getSentIds(me) {
-  try { return (JSON.parse(localStorage.getItem(key(me))) || []).filter(Boolean); } catch { return []; }
+export async function getSentIds() {
+  try { return await api("/partner-requests/sent"); } catch { return []; }
 }
 
 export async function sendRequest(me, partner) {
-  // TODO backend: POST /partner-requests { to_zab_id: partner.zab_id }
   if (!partner.zab_id) throw new Error("This student has no ZAB ID, so the request cannot be sent.");
-  const ids = getSentIds(me);
-  if (!ids.includes(partner.zab_id)) ids.push(partner.zab_id);
-  try { localStorage.setItem(key(me), JSON.stringify(ids)); } catch { /* storage blocked */ }
+  return api("/partner-requests", { method: "POST", body: JSON.stringify({ to_zab_id: partner.zab_id }) });
 }
+
+export const acceptRequest = (id) => api(`/partner-requests/${id}/accept`, { method: "POST" });
+export const cancelRequest = (id) => api(`/partner-requests/${id}/cancel`, { method: "POST" });
+export const declineRequest = (id) => api(`/partner-requests/${id}/decline`, { method: "POST" });

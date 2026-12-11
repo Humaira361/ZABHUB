@@ -3,7 +3,6 @@ import { api } from "../api";
 import "./verifyOtp.css";
 
 const LENGTH = 6;
-// Same as RESEND_SECONDS in backend/app/otp.py: the server refuses a new code before this
 const RESEND_WAIT = 60;
 
 export default function VerifyOtp({ email, onVerified, goBack }) {
@@ -12,13 +11,12 @@ export default function VerifyOtp({ email, onVerified, goBack }) {
   const [info, setInfo] = useState("");
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
-  const [wait, setWait] = useState(RESEND_WAIT);   // seconds left before "Resend" works
-  const [dead, setDead] = useState(false);          // the server forgot this sign-up (expired / too many tries)
+  const [wait, setWait] = useState(RESEND_WAIT);  
+  const [dead, setDead] = useState(false);          
   const boxes = useRef([]);
 
   const code = digits.join("");
 
-  // the resend countdown
   useEffect(() => {
     if (wait <= 0) return;
     const timer = setTimeout(() => setWait((w) => w - 1), 1000);
@@ -34,14 +32,13 @@ export default function VerifyOtp({ email, onVerified, goBack }) {
     boxes.current[0]?.focus();
   }
 
-  // the backend tells us in words when the pending sign-up is gone
   function checkIfDead(message) {
     if (/sign up again/i.test(message)) setDead(true);
   }
 
   function changeDigit(i, e) {
     setError("");
-    const value = e.target.value.replace(/\D/g, "").slice(-1);   // keep one digit only
+    const value = e.target.value.replace(/\D/g, "").slice(-1);   
     const next = [...digits];
     next[i] = value;
     setDigits(next);
@@ -58,7 +55,6 @@ export default function VerifyOtp({ email, onVerified, goBack }) {
     }
   }
 
-  // paste the whole code into any box
   function handlePaste(e) {
     const text = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, LENGTH);
     if (!text) return;
@@ -84,7 +80,7 @@ export default function VerifyOtp({ email, onVerified, goBack }) {
         method: "POST",
         body: JSON.stringify({ email, otp: code }),
       });
-      onVerified();   // account is created: App.jsx opens the login page
+      onVerified();   
     } catch (err) {
       setError(err.message);
       checkIfDead(err.message);
@@ -108,7 +104,6 @@ export default function VerifyOtp({ email, onVerified, goBack }) {
     } catch (err) {
       setError(err.message);
       checkIfDead(err.message);
-      // "Please wait 23 seconds before asking for a new code"
       const m = /wait (\d+) seconds/.exec(err.message);
       if (m) setWait(Number(m[1]));
     } finally {

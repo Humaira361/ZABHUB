@@ -40,7 +40,6 @@ class ProfileData(BaseModel):
     tools: list[str] = Field(default=[], max_length=10)
     is_visible: bool = True
 
-    # looking_for_partner intentionally excluded
 
 
 def user_with_photo(cur, user):
@@ -154,13 +153,8 @@ def remove_photo(user=Depends(get_current_user)):
     return {"photo_url": None}
 
 
-# ------------------------------------------------------------
-# Find Partner
-# ------------------------------------------------------------
-
 @router.get("/students")
 def students(user=Depends(require_role("student"))):
-    # Return other students whose profiles are complete and visible.
     with get_connection() as conn:
         return list_students(conn.cursor(), user["id"])
 
@@ -170,7 +164,6 @@ def one_student(
     student_id: int,
     user=Depends(require_role("student")),
 ):
-    # Return one student's profile card.
     with get_connection() as conn:
         student = get_student(
             conn.cursor(),

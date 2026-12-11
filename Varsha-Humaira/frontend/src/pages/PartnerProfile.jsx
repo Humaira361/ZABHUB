@@ -19,14 +19,15 @@ function Section({ title, children }) {
 }
 
 export default function PartnerProfile({ user, partner, onBack, onLogout, onNavigate }) {
-  const [s, setS] = useState(partner);          // shows at once, then updates with fuller data
-  const [sent, setSent] = useState(getSentIds(user).includes(partner.zab_id));
+  const [s, setS] = useState(partner);          
+  const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let alive = true;
     getPartner(partner).then((r) => { if (alive) setS(r); });
+    getSentIds().then((ids) => { if (alive) setSent(ids.includes(partner.zab_id)); });
     return () => { alive = false; };
   }, []);
 
@@ -53,8 +54,9 @@ export default function PartnerProfile({ user, partner, onBack, onLogout, onNavi
               <p className="lead">{[s.program, s.batch && `Batch ${s.batch}`, s.campus && `${s.campus} campus`].filter(Boolean).join(" · ")}</p>
             </div>
           </div>
-          <button type="button" className="btn-navy" onClick={send} disabled={sent || busy}>
-            {sent ? "Request sent" : busy ? "Sending..." : "Send request"}
+          <button type="button" className="btn-navy" onClick={send} disabled={sent || busy || s.in_group === true}
+                  title={s.in_group === true ? "This student is already in a group" : undefined}>
+            {s.in_group === true ? "Already in a group" : sent ? "Request sent" : busy ? "Sending..." : "Send request"}
           </button>
         </div>
         {error && <div className="error">{error}</div>}

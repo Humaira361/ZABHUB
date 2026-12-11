@@ -10,8 +10,6 @@ function Field({ label, value }) {
   );
 }
 
-// Avatar + account details (read-only).
-// Give it onPhotoPick to show the small camera button (like LinkedIn) on the avatar.
 export default function PersonDetails({ user, note, photo, onPhotoPick, onPhotoRemove, busy }) {
   const input = useRef(null);
   const isStudent = user.role === "student";

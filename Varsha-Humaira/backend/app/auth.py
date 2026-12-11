@@ -53,9 +53,6 @@ STAFF_MISMATCH = (
 )
 
 
-# ------------------------------------------------------------ OTP email
-
-
 def send_code_or_fail(email, otp):
     try:
         send_otp_email(email, otp)
@@ -65,8 +62,6 @@ def send_code_or_fail(email, otp):
             503,
         )
 
-
-# ---------------------------------------------------------------- signup
 
 
 class SignupData(BaseModel):
@@ -117,8 +112,7 @@ def signup(request: Request, data: SignupData):
 
     check_signup_form(data, zab_id, email, full_name)
 
-    # A student whose FYP result is already uploaded cannot sign up.
-    # This is checked before anything else is saved, so no OTP is e-mailed.
+
     if data.role == "student":
         with get_connection() as conn:
             if has_fyp_result(conn.cursor(), zab_id):
@@ -136,7 +130,6 @@ def signup(request: Request, data: SignupData):
 
             check_against_staff_list(cur, data, zab_id, email)
 
-            # Validate database constraints without creating an account.
             insert_user(
                 cur,
                 zab_id,
@@ -186,7 +179,6 @@ def signup(request: Request, data: SignupData):
         "role": data.role,
     }
 
-    # Save the pending signup and send the OTP in the same transaction.
     with get_connection() as conn:
         cur = conn.cursor()
 
@@ -205,8 +197,6 @@ def signup(request: Request, data: SignupData):
     }
 
 
-# ------------------------------------------------------------ verify OTP
-
 
 class VerifyData(BaseModel):
     email: str = Field(max_length=255)
@@ -218,7 +208,7 @@ class ResendData(BaseModel):
 
 
 def check_otp(email, otp):
-    # Return errors after the transaction exits so updates commit.
+
     with get_connection() as conn:
         cur = conn.cursor()
         row = find_pending(cur, email)
@@ -316,9 +306,6 @@ def verify_otp(request: Request, data: VerifyData):
     }
 
 
-# -------------------------------------------------------------- resend OTP
-
-
 @router.post("/resend-otp")
 @limiter.limit("5/minute")
 def resend_otp(request: Request, data: ResendData):
@@ -377,17 +364,13 @@ def resend_otp(request: Request, data: ResendData):
     return {"message": "A new code was sent"}
 
 
-# ------------------------------------------------------------------- login
-
-
 class LoginData(BaseModel):
-    zab_id: str = Field(max_length=20)
+    zab_id: str = Field(max_length=255)    
     campus: str = Field(max_length=50)
     password: str = Field(max_length=200)
 
 
 def check_login(data):
-    # Return errors so failed login attempts are committed.
     with get_connection() as conn:
         cur = conn.cursor()
 
@@ -400,14 +383,14 @@ def check_login(data):
         if user is None:
             return (
                 None,
-                "Invalid ZAB ID, campus or password",
+                "Invalid ZAB ID / e-mail, campus or password",
                 401,
             )
 
         if not user["is_active"]:
             return (
                 None,
-                "Invalid ZAB ID, campus or password",
+                "Invalid ZAB ID / e-mail, campus or password",
                 401,
             )
 
@@ -432,13 +415,12 @@ def check_login(data):
 
             return (
                 None,
-                "Invalid ZAB ID, campus or password",
+                "Invalid ZAB ID / e-mail, campus or password",
                 401,
             )
 
         reset_wrong_attempts(cur, user["id"])
 
-        # Eligibility is checked after the password, so a wrong password never shows it.
         if user["role"] == "student":
             batch = user["batch"]
 
@@ -469,9 +451,6 @@ def login(request: Request, data: LoginData):
             "campus": user["campus"],
         },
     }
-
-
-# --------------------------------------------------------------------- me
 
 
 @router.get("/me")

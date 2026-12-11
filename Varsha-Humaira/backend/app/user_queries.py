@@ -73,8 +73,8 @@ def find_user_for_login(cur, zab_id, campus):
         """SELECT id, full_name, role, campus, password_hash,
                   is_active, locked_until, batch
            FROM users
-           WHERE zab_id = %s AND campus = %s""",
-        (zab_id, campus),
+           WHERE (zab_id = %s OR lower(email) = lower(%s)) AND campus = %s""",
+        (zab_id, zab_id, campus),
     )
     row = cur.fetchone()
 
@@ -95,8 +95,6 @@ def find_user_for_login(cur, zab_id, campus):
     return dict(zip(columns, row))
 
 
-# The students whose FYP result is already uploaded. Edit this file to change the list,
-# no database command is needed. Rows with result_uploaded TRUE cannot sign up or log in.
 FYP_RESULTS_FILE = Path(__file__).resolve().parent.parent / "fyp_results.csv"
 
 _fyp_cache = {"stamp": None, "ids": set()}
@@ -175,11 +173,6 @@ def reset_wrong_attempts(cur, user_id):
            WHERE id = %s""",
         (user_id,),
     )
-
-
-# ------------------------------------------------------------
-# Profile
-# ------------------------------------------------------------
 
 def get_profile(cur, user_id):
     cur.execute(
@@ -296,15 +289,14 @@ def save_photo_path(cur, user_id, photo_path):
     )
 
 
-# ------------------------------------------------------------
-# Find Partner
-# ------------------------------------------------------------
-
 STUDENT_CARD_SQL = """
     SELECT u.id, u.zab_id, u.full_name, u.program, u.batch,
            u.campus, u.photo_path,
            p.bio, p.domains, p.languages, p.skills, p.tools,
-           p.is_visible
+           p.is_visible,
+           EXISTS (SELECT 1 FROM group_members gm JOIN groups g ON g.id = gm.group_id
+                    WHERE gm.user_id = u.id AND gm.member_role = 'student'
+                      AND g.status NOT IN ('dissolved', 'merged')) AS in_group
     FROM users u
     JOIN student_profiles p ON p.user_id = u.id
     WHERE u.role = 'student'
@@ -328,6 +320,7 @@ STUDENT_CARD_COLUMNS = [
     "skills",
     "tools",
     "is_visible",
+    "in_group",
 ]
 
 

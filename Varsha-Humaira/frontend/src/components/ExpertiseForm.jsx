@@ -11,7 +11,6 @@ const LIMITS = {
 
 const BIO_MAX = 160;
 
-// Dropdown + "Add your own" + removable chips
 function Picker({ title, placeholder, max, options, items, onChange }) {
   const [adding, setAdding] = useState(false);
   const [custom, setCustom] = useState("");
