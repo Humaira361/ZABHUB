@@ -4,6 +4,7 @@ import AppShell from "../components/AppShell";
 
 const SHOW_FIRST = 4;   
 const MAX_ADVISORS = 3; 
+
 const CHOICE_STATUS = {
   holding: "Has your request now",
   waiting: "Waiting for his turn",
@@ -11,6 +12,7 @@ const CHOICE_STATUS = {
   accepted: "Accepted",
 };
 
+// "AI, Data Science (ML, DL), and Cloud" -> ["AI", "Data Science (ML, DL)", "Cloud"]
 function splitList(text) {
   const out = [];
   let depth = 0;
@@ -30,17 +32,17 @@ const fmtDate = (d) =>
   d ? new Date(d).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "";
 
 export default function Supervisors({ user, onLogout, onNavigate }) {
-  const [info, setInfo] = useState(null);     
-  const [advisors, setAdvisors] = useState([]); 
+  const [info, setInfo] = useState(null);        // what the server says about our group and request
+  const [advisors, setAdvisors] = useState([]);  // the advisor list (backend/advisors.csv)
   const [q, setQ] = useState("");
-  const [all, setAll] = useState(false);         
-  const [openKey, setOpenKey] = useState("");    
-  const [openIdea, setOpenIdea] = useState(0);   
-  const [confirmKey, setConfirmKey] = useState("");  
+  const [all, setAll] = useState(false);         // "+N more" opened
+  const [openKey, setOpenKey] = useState("");    // advisor whose details are open
+  const [openIdea, setOpenIdea] = useState(0);   // idea whose description is open (1 or 2)
+  const [confirmKey, setConfirmKey] = useState("");   // advisor we are about to send the request to
   const [form, setForm] = useState({ idea1_title: "", idea1_description: "", idea2_title: "", idea2_description: "" });
   const [error, setError] = useState("");
-  const [sendError, setSendError] = useState(null);   
-  const [toast, setToast] = useState("");             
+  const [sendError, setSendError] = useState(null);   // { key, message }: shown under that advisor's row
+  const [toast, setToast] = useState("");             // the green pop-up
   const [busy, setBusy] = useState(false);
 
   const load = () => {
@@ -72,8 +74,8 @@ export default function Supervisors({ user, onLogout, onNavigate }) {
 
   const req = info?.request;
   const pending = !!req && req.status === "PENDING";
-  const canFirst = !!info?.can_send;  
-  const canAdd = !!info?.can_add;     
+  const canFirst = !!info?.can_send;   // no request yet: write the two ideas, then send to the first advisor
+  const canAdd = !!info?.can_add;      // a request is out: add more advisors (3 at most)
   const canSend = canFirst || canAdd;
   const requestedIds = pending ? req.supervisors.map((s) => s.supervisor_id) : [];
   const ideas = req
@@ -111,6 +113,7 @@ export default function Supervisors({ user, onLogout, onNavigate }) {
       setToast(`Request sent to ${a.full_name}`);
       load();
     } catch (err) {
+
       setSendError({ key: keyOf(a), message: err.message || "The request could not be sent" });
       setConfirmKey("");
     }
@@ -189,6 +192,7 @@ export default function Supervisors({ user, onLogout, onNavigate }) {
           </div>
         )}
 
+        {/* 1. the two ideas: only before the first request is sent */}
         {canFirst && (
           <div className="sheet" style={{ marginBottom: 18 }}>
             <div className="sec">
@@ -215,6 +219,7 @@ export default function Supervisors({ user, onLogout, onNavigate }) {
           </div>
         )}
 
+        {/* the advisors: 4 first, then "+N more". Each one has its own Send request. */}
         {advisors.length > 0 && (
           <div className="sheet adv">
             <div className="sec">
@@ -236,7 +241,7 @@ export default function Supervisors({ user, onLogout, onNavigate }) {
               const requested = a.supervisor_id != null && requestedIds.includes(a.supervisor_id);
               const left = a.slots_available;
               return (
-                <div className="adv-item" key={key}>
+                <div className={`adv-item${open ? " open" : ""}${requested ? " requested" : ""}`} key={key}>
                   <div className="adv-row">
                     <button type="button" className="adv-who" aria-expanded={open}
                             onClick={() => setOpenKey(open ? "" : key)}>

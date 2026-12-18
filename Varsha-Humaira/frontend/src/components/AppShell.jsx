@@ -8,8 +8,8 @@ const NAV = [
   { key: "partners", label: "Find partner", roles: ["student"] },
   { key: "group", label: "Your group", roles: ["student"] },
   { key: "supervisors", label: "Find supervisor", roles: ["student"] },
-  { key: "overlap", label: "Idea overlap check", roles: ["student"], soon: true },
-  { key: "archive", label: "Project archive", soon: true },
+  { key: "overlap", label: "Idea overlap check", roles: ["student"]},
+{ key: "archive", label: "Project archive" },
   { key: "profile", label: "My profile" },
 ];
 
