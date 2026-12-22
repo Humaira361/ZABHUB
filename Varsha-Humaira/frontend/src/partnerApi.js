@@ -46,8 +46,14 @@ export async function getPartner(summary) {
   }
 }
 
-export async function getSentIds() {
-  try { return await api("/partner-requests/sent"); } catch { return []; }
+// my waiting requests as { zab_id: request id }
+export async function getSentRequests() {
+  try {
+    const list = await api("/partner-requests/sent");
+    return Object.fromEntries(list.map((r) => [String(r.zab_id), r.id]));
+  } catch {
+    return {};
+  }
 }
 
 export async function sendRequest(me, partner) {

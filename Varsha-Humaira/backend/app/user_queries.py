@@ -71,7 +71,7 @@ def insert_empty_profile(cur, user_id):
 def find_user_for_login(cur, zab_id, campus):
     cur.execute(
         """SELECT id, full_name, role, campus, password_hash,
-                  is_active, locked_until, batch
+                  is_active, locked_until, batch, zab_id
            FROM users
            WHERE (zab_id = %s OR lower(email) = lower(%s)) AND campus = %s""",
         (zab_id, zab_id, campus),
@@ -90,6 +90,7 @@ def find_user_for_login(cur, zab_id, campus):
         "is_active",
         "locked_until",
         "batch",
+        "zab_id",
     ]
 
     return dict(zip(columns, row))

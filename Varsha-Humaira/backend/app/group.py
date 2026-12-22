@@ -74,7 +74,6 @@ def delete_my_group(user=Depends(require_role("student"))):
             (user["full_name"] + " deleted the group. You can find a new partner.", group_id, group_id, user["id"]),
         )
         cur.execute("DELETE FROM group_members WHERE group_id = %s", (group_id,))
-        # a supervisor request that is still waiting is cancelled by the database trigger
         cur.execute("UPDATE groups SET status = 'dissolved' WHERE id = %s", (group_id,))
     return {"deleted": True}
 

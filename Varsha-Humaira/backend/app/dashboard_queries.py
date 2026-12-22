@@ -1,7 +1,5 @@
 
 def get_group_card(cur, user_id):
-    # the group of this student, or None if he is not in a group yet
-    # (the internal group id is never sent, students see only the group number)
     cur.execute(
         """SELECT o.group_code, o.status, o.student_count, o.supervisor_name
            FROM group_members gm
@@ -26,7 +24,6 @@ def get_request_counts(cur, user_id):
 
 
 def get_incoming_requests(cur, user_id):
-    # waiting partner requests sent TO this student (he can accept or decline them)
     cur.execute(
         """SELECT r.id, u.full_name, u.zab_id, u.program, u.batch, u.campus, r.message, r.created_at
            FROM partner_requests r JOIN users u ON u.id = r.from_user_id
@@ -39,7 +36,6 @@ def get_incoming_requests(cur, user_id):
 
 
 def get_sent_requests(cur, user_id):
-    # waiting partner requests this student sent (he can cancel them)
     cur.execute(
         """SELECT r.id, u.full_name, u.zab_id, u.program, u.batch, u.campus, r.created_at
            FROM partner_requests r JOIN users u ON u.id = r.to_user_id
@@ -52,7 +48,6 @@ def get_sent_requests(cur, user_id):
 
 
 def get_upcoming_deadlines(cur, batch, campus, how_many):
-    # a deadline with no batch (or no campus) is for everybody
     cur.execute(
         """SELECT id, title, due_at FROM deadlines
            WHERE due_at >= now()

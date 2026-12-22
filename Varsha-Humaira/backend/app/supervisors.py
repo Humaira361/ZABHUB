@@ -21,6 +21,23 @@ def _number(text, default=0):
         return default
 
 
+def check_free_slots(cur, supervisor_ids):
+    # advisors.csv holds the slots, so the database functions cannot check this
+    try:
+        with open(ADVISORS_FILE, newline="", encoding="utf-8-sig") as f:
+            rows = [{(k or "").strip().lower(): (v or "").strip() for k, v in r.items()}
+                    for r in csv.DictReader(f)]
+    except OSError:
+        return
+    full_emails = {r.get("email", "").lower() for r in rows
+                   if r.get("email") and _number(r.get("slots_filled")) >= _number(r.get("slots_total"), 8)}
+    for supervisor_id in supervisor_ids:
+        cur.execute("SELECT lower(email) FROM users WHERE id = %s", (supervisor_id,))
+        row = cur.fetchone()
+        if row and row[0] in full_emails:
+            fail("Slots are closed")
+
+
 class IdeaForm(BaseModel):
     idea1_title: str = Field(min_length=1, max_length=255)
     idea1_description: str = Field(min_length=1, max_length=2000)
@@ -158,6 +175,7 @@ def send_request(data: IdeaForm, user=Depends(require_role("student"))):
             if group_id is None:
                 fail("You are not in a group yet")
 
+            check_free_slots(cur, data.supervisor_ids)
             cur.execute(
                 "SELECT send_supervisor_request(%s, %s, %s, %s, %s::varchar, %s::text, %s::bigint[])",
                 (group_id, user["id"], data.idea1_title.strip(), data.idea1_description.strip(),
@@ -184,6 +202,7 @@ def add_advisor_to_request(data: AddAdvisor, user=Depends(require_role("student"
             group_id = my_group_id(cur, user["id"])
             if group_id is None:
                 fail("You are not in a group yet")
+            check_free_slots(cur, [data.supervisor_id])
             cur.execute("SELECT add_supervisor_to_request(%s, %s, %s)", (group_id, user["id"], data.supervisor_id))
             request_id = cur.fetchone()[0]
             

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import AppShell from "../components/AppShell";
 import Avatar from "../components/Avatar";
-import { getPartner, getSentIds, sendRequest } from "../partnerApi";
+import { getPartner, getSentRequests, sendRequest, cancelRequest } from "../partnerApi";
 
 function Tags({ items }) {
   return items && items.length
@@ -20,14 +20,14 @@ function Section({ title, children }) {
 
 export default function PartnerProfile({ user, partner, onBack, onLogout, onNavigate }) {
   const [s, setS] = useState(partner);          
-  const [sent, setSent] = useState(false);
+  const [requestId, setRequestId] = useState(null);   // my waiting request to this student
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let alive = true;
     getPartner(partner).then((r) => { if (alive) setS(r); });
-    getSentIds().then((ids) => { if (alive) setSent(ids.includes(partner.zab_id)); });
+    getSentRequests().then((map) => { if (alive) setRequestId(map[partner.zab_id] ?? null); });
     return () => { alive = false; };
   }, []);
 
@@ -35,13 +35,28 @@ export default function PartnerProfile({ user, partner, onBack, onLogout, onNavi
     setBusy(true);
     setError("");
     try {
-      await sendRequest(user, s);
-      setSent(true);
+      const res = await sendRequest(user, s);
+      setRequestId(res.id);
     } catch (e) {
       setError(e.message);
     }
     setBusy(false);
   }
+
+  async function cancel() {
+    setBusy(true);
+    setError("");
+    try {
+      await cancelRequest(requestId);
+      setRequestId(null);
+    } catch (e) {
+      setError(e.message);
+      setRequestId((await getSentRequests())[partner.zab_id] ?? null);
+    }
+    setBusy(false);
+  }
+
+  const sent = requestId != null;
 
   return (
     <AppShell user={user} onLogout={onLogout} onNavigate={onNavigate} active="partners">
@@ -54,10 +69,18 @@ export default function PartnerProfile({ user, partner, onBack, onLogout, onNavi
               <p className="lead">{[s.program, s.batch && `Batch ${s.batch}`, s.campus && `${s.campus} campus`].filter(Boolean).join(" · ")}</p>
             </div>
           </div>
-          <button type="button" className="btn-navy" onClick={send} disabled={sent || busy || s.in_group === true}
-                  title={s.in_group === true ? "This student is already in a group" : undefined}>
-            {s.in_group === true ? "Already in a group" : sent ? "Request sent" : busy ? "Sending..." : "Send request"}
-          </button>
+          <div className="dir-actions">
+            {sent && s.in_group !== true ? (
+              <button type="button" className="btn-back" onClick={cancel} disabled={busy}>
+                {busy ? "Cancelling..." : "Cancel request"}
+              </button>
+            ) : (
+              <button type="button" className="btn-navy" onClick={send} disabled={busy || s.in_group === true}
+                      title={s.in_group === true ? "This student is already in a group" : undefined}>
+                {s.in_group === true ? "Already in a group" : busy ? "Please wait..." : "Send request"}
+              </button>
+            )}
+          </div>
         </div>
         {error && <div className="error">{error}</div>}
         {sent && <div className="success">Your request was sent to {s.full_name.split(" ")[0]}.</div>}

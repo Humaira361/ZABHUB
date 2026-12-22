@@ -88,6 +88,10 @@ export default function Supervisors({ user, onLogout, onNavigate }) {
   function askSend(a) {
     setError("");
     setSendError(null);
+    if (a.slots_available <= 0) {
+      setSendError({ key: keyOf(a), message: "Slots are closed" });
+      return;
+    }
     if (canFirst && !ideasDone) {
       setError("Write both ideas (title and description) first, then send the request.");
       window.scrollTo({ top: 0, behavior: "smooth" });

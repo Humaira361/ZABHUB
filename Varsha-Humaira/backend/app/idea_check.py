@@ -10,14 +10,12 @@ from app.security import get_current_user
 
 router = APIRouter()
 
-MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"   # 384 numbers per text
+MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2" 
 
-# Levels by the best match. Tune these two numbers after testing with real ideas.
-MEDIUM_FROM = 50.0    # best match below this  -> Low
-HIGH_FROM = 75.0      # best match from this   -> High (between the two -> Medium)
+MEDIUM_FROM = 50.0   
+HIGH_FROM = 75.0      
 TOP_N = 5
-MIN_DESCRIPTION = 30  # characters
-
+MIN_DESCRIPTION = 30  
 _lock = threading.Lock()
 _model = None
 _cache = {"key": None, "projects": [], "vectors": None}
@@ -39,7 +37,7 @@ def _embed(texts):
     vectors = np.array(list(_get_model().embed(texts)), dtype="float32")
     norms = np.linalg.norm(vectors, axis=1, keepdims=True)
     norms[norms == 0] = 1.0
-    return vectors / norms            # length 1, so a dot product is the cosine similarity
+    return vectors / norms           
 
 
 def _archive_vectors():
@@ -84,7 +82,7 @@ def check_idea(data: IdeaIn, user=Depends(get_current_user)):
         raise HTTPException(503, "The project archive is empty, so nothing can be compared yet.")
 
     query = _embed([f"{title}. {description}"])[0]
-    scores = vectors @ query                                   # cosine similarity per project
+    scores = vectors @ query                                   # 
     order = scores.argsort()[::-1][:TOP_N]
 
     matches = []

@@ -33,8 +33,11 @@ def check_student_fields(data, zab_id, email):
     if not data.batch:
         fail("Batch is required for students")
 
-    if not email.startswith(data.program.lower()):
-        fail("Program must match your e-mail (bscs... or bsse...)")
+    if email != f"{data.program.lower()}{zab_id}@szabist.pk":
+        fail(
+            "Use your SZABIST e-mail: %s%s@szabist.pk"
+            % (data.program.lower(), zab_id)
+        )
 
     batch = data.batch.strip()
 

@@ -7,9 +7,6 @@ from app.security import get_current_user
 
 router = APIRouter()
 
-# The past projects. Every file named backend/project_archive_<year>.csv is read, so next year's
-# file is picked up by just putting it in the backend folder (no database command, no code change).
-# Columns: project_name, description, batch, domain, fyp_year
 ARCHIVE_FOLDER = Path(__file__).resolve().parent.parent
 
 
@@ -36,8 +33,8 @@ def read_archive():
             projects.append({
                 "project_name": r["project_name"],
                 "description": r.get("description", ""),
-                "batches": _split(r.get("batch", ""), "/"),     # "2021/2022" means two batches
-                "domains": _split(r.get("domain", ""), ";"),    # "A; B" means two domains
+                "batches": _split(r.get("batch", ""), "/"),     
+                "domains": _split(r.get("domain", ""), ";"),    
                 "fyp_year": year,
             })
     for number, project in enumerate(projects, 1):
@@ -47,5 +44,4 @@ def read_archive():
 
 @router.get("")
 def list_archive(user=Depends(get_current_user)):
-    # any logged-in person (student, supervisor, coordinator) may look at the archive
     return read_archive()

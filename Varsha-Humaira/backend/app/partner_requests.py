@@ -59,11 +59,12 @@ def sent_requests(user=Depends(require_role("student"))):
     with get_connection() as conn:
         cur = conn.cursor()
         cur.execute(
-            """SELECT u.zab_id FROM partner_requests r JOIN users u ON u.id = r.to_user_id
+            """SELECT r.id, u.zab_id FROM partner_requests r JOIN users u ON u.id = r.to_user_id
                WHERE r.from_user_id = %s AND r.status = 'pending' AND r.group_id IS NULL""",
             (user["id"],),
         )
-        return [row[0] for row in cur.fetchall()]
+        # the request id is needed so the sender can cancel it from Find Partner
+        return [{"id": row[0], "zab_id": row[1]} for row in cur.fetchall()]
 
 
 @router.get("/status")

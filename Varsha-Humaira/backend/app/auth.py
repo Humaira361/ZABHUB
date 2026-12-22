@@ -427,7 +427,7 @@ def check_login(data):
             if batch and batch.isdigit() and int(batch) > CURRENT_BATCH:
                 return None, NOT_ELIGIBLE_LOGIN, 403
 
-            if has_fyp_result(cur, data.zab_id.strip()):
+            if has_fyp_result(cur, user["zab_id"]):
                 return None, FYP_DONE_LOGIN, 403
 
         return user, None, None

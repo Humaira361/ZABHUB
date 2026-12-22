@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
-import "./verifyOtp.css";
+import "./Verifyotp.css";
 
 const LENGTH = 6;
 const RESEND_WAIT = 60;

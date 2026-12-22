@@ -1,9 +1,4 @@
-/* =====================================================================
-   ZabHub theme: DARK + CORAL (same look as the ZabHub FYP Defense screens).
-   Loaded LAST in main.jsx, so it restyles everything made by style.css / nav.css /
-   Verifyotp.css on every page (login, sign-up, OTP, dashboard, partners, group, supervisors, profile).
-   To go back to the old look: remove the `import "./theme.css"` line in main.jsx.
-   ===================================================================== */
+
 
 :root {
   --bg: #0B0E13;
@@ -510,3 +505,10 @@ input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px var(--focus) inset; -web
 }
 .adv-block { border-top-color: rgba(232, 85, 62, 0.25); }
 .adv-grid span, .adv-block > span { color: #C9A39B; }
+/* Find Partner: Cancel next to Request sent, and the chosen filters */
+.dir-actions { display: flex; align-items: center; gap: 8px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+.dir-actions .btn-back { height: 36px; }
+.filter-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 14px; }
+
+/* Supervisor page: "Request not sent" as a box with the same corners as the buttons */
+.sheet div.error.adv-error { box-sizing: border-box; height: auto; min-height: 42px; padding: 10px 14px; line-height: 20px; border-radius: 10px; }
