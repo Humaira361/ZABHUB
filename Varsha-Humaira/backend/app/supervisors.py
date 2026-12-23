@@ -39,8 +39,8 @@ def check_free_slots(cur, supervisor_ids):
 
 
 class IdeaForm(BaseModel):
-    idea1_title: str = Field(min_length=1, max_length=255)
-    idea1_description: str = Field(min_length=1, max_length=2000)
+    idea1_title: str = Field(default="", max_length=255)
+    idea1_description: str = Field(default="", max_length=2000)
     idea2_title: str = Field(default="", max_length=255)
     idea2_description: str = Field(default="", max_length=2000)
     supervisor_ids: list[int] = Field(min_length=1, max_length=3)   # in order of choice, 1 to 3
@@ -163,10 +163,13 @@ def my_request(user=Depends(require_role("student"))):
 def send_request(data: IdeaForm, user=Depends(require_role("student"))):
     if len(set(data.supervisor_ids)) != len(data.supervisor_ids):
         fail("You chose the same supervisor twice")
+    # REQ-SR-03: both ideas need a title and a description (spaces alone do not count)
+    title1 = data.idea1_title.strip()
+    desc1 = data.idea1_description.strip()
     title2 = data.idea2_title.strip()
     desc2 = data.idea2_description.strip()
-    if bool(title2) != bool(desc2):
-        fail("Fill both the title and the description of idea 2, or leave both empty")
+    if not all([title1, desc1, title2, desc2]):
+        fail("Write both ideas (title and description) first, then send the request.")
 
     try:
         with get_connection() as conn:
@@ -178,8 +181,8 @@ def send_request(data: IdeaForm, user=Depends(require_role("student"))):
             check_free_slots(cur, data.supervisor_ids)
             cur.execute(
                 "SELECT send_supervisor_request(%s, %s, %s, %s, %s::varchar, %s::text, %s::bigint[])",
-                (group_id, user["id"], data.idea1_title.strip(), data.idea1_description.strip(),
-                 title2 or None, desc2 or None, data.supervisor_ids),
+                (group_id, user["id"], title1, desc1,
+                 title2, desc2, data.supervisor_ids),
             )
             request_id = cur.fetchone()[0]
     except psycopg.errors.RaiseException as e:
